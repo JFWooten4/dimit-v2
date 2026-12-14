@@ -9,7 +9,7 @@ import SwiftUI
 struct PopoverView: View {
     @ObservedObject var appState: AppState
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
-    var sleepDisplays: () -> Void = {}
+    var sleepDisplays: (Bool) -> Void = { _ in }
     let openSettings: () -> Void
     // @Environment, not Locale.current: Locale.current ignores a
     // .environment(\.locale, ...) override, which is both how SwiftUI
@@ -142,6 +142,9 @@ struct PopoverView: View {
             .accessibilityLabel(Text("main.brightness"))
             .accessibilityValue(Text(formattedBrightness))
             .help(Text("main.brightness.sleep_help"))
+
+            Toggle("main.brightness.keep_mac_awake", isOn: $appState.keepMacAwakeWhileDisplaysSleep)
+                .toggleStyle(.checkbox)
         }
     }
 
@@ -165,7 +168,7 @@ struct PopoverView: View {
         if appState.brightness < Config.minBrightness {
             appState.brightness = Config.minBrightness
         }
-        sleepDisplays()
+        sleepDisplays(appState.keepMacAwakeWhileDisplaysSleep)
     }
 
     private var presetPicker: some View {

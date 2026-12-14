@@ -46,7 +46,9 @@ final class MenuBarController: NSObject {
             rootView: PopoverRoot(
                 appState: appState,
                 pwmSafeCoordinator: pwmSafeCoordinator,
-                sleepDisplays: { [weak self] in self?.displaySleepController.sleepDisplays() },
+                sleepDisplays: { [weak self] keepMacAwake in
+                    self?.displaySleepController.sleepDisplays(keepMacAwake: keepMacAwake)
+                },
                 openSettings: { [weak self] in
                     // Close the transient popover first — otherwise the
                     // Settings window opens behind it and the popover's
@@ -239,7 +241,7 @@ final class MenuBarController: NSObject {
 private struct PopoverRoot: View {
     @ObservedObject var appState: AppState
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
-    let sleepDisplays: () -> Void
+    let sleepDisplays: (Bool) -> Void
     let openSettings: () -> Void
 
     var body: some View {

@@ -290,6 +290,28 @@
         }
       }
     },
+    "main.brightness.keep_mac_awake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Mac awake at 0%"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не давать Mac уснуть при 0%"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0% da Mac uyquga o‘tmasin"
+          }
+        }
+      }
+    },
     "main.brightness.sleep_help": {
       "localizations": {
         "en": {
