@@ -51,7 +51,7 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .keyboardShortcut(",", modifiers: .command)
-            .accessibilityLabel(Text("settings.title"))
+            .accessibilityLabel(Text(verbatim: appState.localized("settings.title")))
         }
     }
 
@@ -119,7 +119,7 @@ struct PopoverView: View {
             // value ("6500K") with no indication of *what* it controls —
             // the visible Text above it is a separate a11y element.
             Slider(value: $appState.warmthK, in: Config.minWarmthK...Config.maxWarmthK, step: Config.warmthHotkeyStepK)
-                .accessibilityLabel(Text("main.warmth"))
+                .accessibilityLabel(Text(verbatim: appState.localized("main.warmth")))
                 .accessibilityValue(Text(formattedWarmth))
         }
     }
@@ -139,7 +139,7 @@ struct PopoverView: View {
                     commitDisplaySleep()
                 }
             }
-            .accessibilityLabel(Text("main.brightness"))
+            .accessibilityLabel(Text(verbatim: appState.localized("main.brightness")))
             .accessibilityValue(Text(formattedBrightness))
             .help(Text("main.brightness.sleep_help"))
 

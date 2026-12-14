@@ -281,8 +281,21 @@ final class LayoutRenderTests: XCTestCase {
     }
 
     private func hasName(_ node: NSObject, _ name: String) -> Bool {
-        accessibilityValue(node, selector: "accessibilityLabel", attribute: "AXDescription") as? String == name
-            || accessibilityValue(node, selector: "accessibilityTitle", attribute: "AXTitle") as? String == name
+        let attributes = [
+            ("accessibilityLabel", "AXDescription"),
+            ("accessibilityTitle", "AXTitle"),
+        ]
+        // SwiftUI/AppKit proxies can return a different value for the modern
+        // selector and the legacy AX attribute. Inspect both name attributes
+        // independently; help text alone is not an accessible name.
+        let legacy = NSSelectorFromString("accessibilityAttributeValue:")
+        return attributes.contains { selector, attribute in
+            if accessibilityValue(node, selector: selector, attribute: attribute) as? String == name {
+                return true
+            }
+            guard node.responds(to: legacy) else { return false }
+            return node.perform(legacy, with: attribute as NSString)?.takeUnretainedValue() as? String == name
+        }
     }
 
     private func withAccessibilityTree<V: View>(
