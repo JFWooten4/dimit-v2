@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   syntax:
-    name: Syntax
+    name: Bash syntax
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,7 +32,7 @@ jobs:
           done < <(git ls-files -z -- '*.sh')
 
   shellcheck:
-    name: ShellCheck
+    name: ShellCheck lint
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -57,7 +57,7 @@ jobs:
           done < <(git ls-files -z -- '*.sh')
 
   scripts:
-    name: Scripts
+    name: Build and release script regressions
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
