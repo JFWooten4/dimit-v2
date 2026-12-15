@@ -44,11 +44,15 @@ struct PopoverView: View {
             Button {
                 openSettings()
             } label: {
-                Image(systemName: "gearshape")
+                Label {
+                    Text(verbatim: appState.localized("settings.title"))
+                } icon: {
+                    Image(systemName: "gearshape")
+                }
+                .labelStyle(.iconOnly)
             }
             .buttonStyle(.plain)
             .keyboardShortcut(",", modifiers: .command)
-            .accessibilityLabel(Text("settings.title"))
         }
     }
 
@@ -112,12 +116,14 @@ struct PopoverView: View {
                     .foregroundStyle(.secondary)
             }
             // CLAUDE.md §8 quality bar: "VoiceOver labels for both sliders."
-            // Without an explicit label a bare Slider announces only its
-            // value ("6500K") with no indication of *what* it controls —
-            // the visible Text above it is a separate a11y element.
-            Slider(value: $appState.warmthK, in: Config.minWarmthK...Config.maxWarmthK, step: Config.warmthHotkeyStepK)
-                .accessibilityLabel(Text("main.warmth"))
-                .accessibilityValue(Text(formattedWarmth))
+            // Supply the control's native label instead of adding a label
+            // to a label-less SwiftUI accessibility proxy. The visible row
+            // already draws the heading, so hide only the visual label.
+            Slider(value: $appState.warmthK, in: Config.minWarmthK...Config.maxWarmthK, step: Config.warmthHotkeyStepK) {
+                Text(verbatim: appState.localized("main.warmth"))
+            }
+            .labelsHidden()
+            .accessibilityValue(Text(formattedWarmth))
         }
     }
 
@@ -130,9 +136,11 @@ struct PopoverView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            Slider(value: $appState.brightness, in: Config.minBrightness...Config.maxBrightness)
-                .accessibilityLabel(Text("main.brightness"))
-                .accessibilityValue(Text(formattedBrightness))
+            Slider(value: $appState.brightness, in: Config.minBrightness...Config.maxBrightness) {
+                Text(verbatim: appState.localized("main.brightness"))
+            }
+            .labelsHidden()
+            .accessibilityValue(Text(formattedBrightness))
         }
     }
 
