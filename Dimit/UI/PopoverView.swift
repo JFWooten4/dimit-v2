@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// CLAUDE.md §1: "Two sliders, three presets, one button. Anything else
@@ -9,6 +10,7 @@ import SwiftUI
 struct PopoverView: View {
     @ObservedObject var appState: AppState
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
+    var sleepDisplays: (Bool) -> Void = { _ in }
     let openSettings: () -> Void
     // @Environment, not Locale.current: Locale.current ignores a
     // .environment(\.locale, ...) override, which is both how SwiftUI
@@ -19,6 +21,8 @@ struct PopoverView: View {
     /// troubleshooting question, not a setting, so it has nothing to
     /// remember and never occupies the popover unless asked for.
     @State private var isGammaBugHelpExpanded = false
+    @State private var isEditingBrightness = false
+    @State private var isAtDisplaySleepEndpoint = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -41,14 +45,8 @@ struct PopoverView: View {
             Text("app.name")
                 .font(.headline)
             Spacer()
-            Button {
-                openSettings()
-            } label: {
-                Image(systemName: "gearshape")
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(",", modifiers: .command)
-            .accessibilityLabel(Text("settings.title"))
+            PopoverSettingsButton(label: appState.localized("settings.title"), open: openSettings)
+                .frame(width: 24, height: 22)
         }
     }
 
@@ -111,13 +109,11 @@ struct PopoverView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            // CLAUDE.md §8 quality bar: "VoiceOver labels for both sliders."
-            // Without an explicit label a bare Slider announces only its
-            // value ("6500K") with no indication of *what* it controls —
-            // the visible Text above it is a separate a11y element.
-            Slider(value: $appState.warmthK, in: Config.minWarmthK...Config.maxWarmthK, step: Config.warmthHotkeyStepK)
-                .accessibilityLabel(Text("main.warmth"))
-                .accessibilityValue(Text(formattedWarmth))
+            PopoverSlider(value: $appState.warmthK, range: Config.minWarmthK...Config.maxWarmthK,
+                          label: appState.localized("main.warmth"), valueDescription: formattedWarmth,
+                          step: Config.warmthHotkeyStepK)
+                .frame(maxWidth: .infinity)
+                .frame(height: 22)
         }
     }
 
@@ -130,10 +126,44 @@ struct PopoverView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            Slider(value: $appState.brightness, in: Config.minBrightness...Config.maxBrightness)
-                .accessibilityLabel(Text("main.brightness"))
-                .accessibilityValue(Text(formattedBrightness))
+            PopoverSlider(value: brightnessBinding, range: 0...Config.maxBrightness,
+                          label: appState.localized("main.brightness"), valueDescription: formattedBrightness,
+                          step: 0.01) { editing in
+                isEditingBrightness = editing
+                if !editing && isAtDisplaySleepEndpoint {
+                    commitDisplaySleep()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 22)
+            .help(Text("main.brightness.sleep_help"))
+
+            Toggle("main.brightness.keep_mac_awake", isOn: $appState.keepMacAwakeWhileDisplaysSleep)
+                .toggleStyle(.checkbox)
         }
+    }
+
+    private var brightnessBinding: Binding<Double> {
+        Binding(
+            get: { isAtDisplaySleepEndpoint ? 0 : appState.brightness },
+            set: { value in
+                isAtDisplaySleepEndpoint = value == 0
+                if value > 0 {
+                    appState.brightness = value
+                } else if !isEditingBrightness {
+                    commitDisplaySleep()
+                }
+            }
+        )
+    }
+
+    private func commitDisplaySleep() {
+        isAtDisplaySleepEndpoint = false
+        // Leave a readable brightness for wake, even if the drag passed through 1%.
+        if appState.brightness < Config.minBrightness {
+            appState.brightness = Config.minBrightness
+        }
+        sleepDisplays(appState.keepMacAwakeWhileDisplaysSleep)
     }
 
     private var presetPicker: some View {
@@ -198,7 +228,110 @@ struct PopoverView: View {
     }
 
     private var formattedBrightness: String {
-        ValueFormatting.brightness(appState.brightness)
+        ValueFormatting.brightness(brightnessBinding.wrappedValue)
+    }
+}
+
+// Use native AppKit controls so hidden SwiftUI labels cannot disappear
+// from the accessibility hierarchy on different macOS versions.
+private struct PopoverSlider: NSViewRepresentable {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let label: String
+    let valueDescription: String
+    var step: Double? = nil
+    var onEditingChanged: (Bool) -> Void = { _ in }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> TrackingSlider {
+        let slider = TrackingSlider(frame: .zero)
+        slider.target = context.coordinator
+        slider.action = #selector(Coordinator.changed(_:))
+        slider.isContinuous = true
+        return slider
+    }
+
+    func updateNSView(_ slider: TrackingSlider, context: Context) {
+        context.coordinator.parent = self
+        slider.minValue = range.lowerBound
+        slider.maxValue = range.upperBound
+        slider.doubleValue = value
+        slider.increment = step
+        slider.editingChanged = { [weak coordinator = context.coordinator] editing in
+            coordinator?.parent.onEditingChanged(editing)
+        }
+        slider.setAccessibilityLabel(label)
+        slider.setAccessibilityValueDescription(valueDescription)
+    }
+
+    final class Coordinator: NSObject {
+        var parent: PopoverSlider
+
+        init(_ parent: PopoverSlider) { self.parent = parent }
+
+        @objc func changed(_ sender: NSSlider) {
+            var next = sender.doubleValue
+            if let step = parent.step {
+                next = parent.range.lowerBound + ((next - parent.range.lowerBound) / step).rounded() * step
+            }
+            next = min(parent.range.upperBound, max(parent.range.lowerBound, next))
+            sender.doubleValue = next
+            parent.value = next
+        }
+    }
+
+    final class TrackingSlider: NSSlider {
+        var editingChanged: ((Bool) -> Void)?
+        var increment: Double?
+
+        override func mouseDown(with event: NSEvent) {
+            editingChanged?(true)
+            defer { editingChanged?(false) }
+            super.mouseDown(with: event)
+        }
+
+        override func keyDown(with event: NSEvent) {
+            guard let increment, [123, 124, 125, 126].contains(event.keyCode) else {
+                super.keyDown(with: event)
+                return
+            }
+            let delta = event.keyCode == 124 || event.keyCode == 126 ? increment : -increment
+            doubleValue = min(maxValue, max(minValue, doubleValue + delta))
+            sendAction(action, to: target)
+        }
+    }
+}
+
+private struct PopoverSettingsButton: NSViewRepresentable {
+    let label: String
+    let open: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(open) }
+
+    func makeNSView(context: Context) -> NSButton {
+        let button = NSButton(frame: .zero)
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.clicked)
+        button.isBordered = false
+        button.imagePosition = .imageOnly
+        button.keyEquivalent = ","
+        button.keyEquivalentModifierMask = .command
+        return button
+    }
+
+    func updateNSView(_ button: NSButton, context: Context) {
+        context.coordinator.open = open
+        button.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: label)
+        button.setAccessibilityLabel(label)
+    }
+
+    final class Coordinator: NSObject {
+        var open: () -> Void
+
+        init(_ open: @escaping () -> Void) { self.open = open }
+
+        @objc func clicked() { open() }
     }
 }
 
