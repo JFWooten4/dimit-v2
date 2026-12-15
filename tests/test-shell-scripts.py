@@ -5,7 +5,6 @@ in the disposable copy to a fixture implementation; macOS uses the real tool.
 Native packaging and launch are covered separately by release-packaging.yml.
 No signing, keychain access, uploads, or Finder automation are performed here.
 """
-import base64
 import os
 from pathlib import Path
 import plistlib
@@ -13,11 +12,8 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-SPARKLE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
-PUBLIC_KEY = base64.b64encode(b"p" * 32).decode()
 
 
 class ShellScripts(unittest.TestCase):
@@ -69,9 +65,8 @@ class ShellScripts(unittest.TestCase):
             self.mock(name, "exit 97")
         self.mock("xcodegen", "exit 0")
         self.out = self.root / "build/release"
-        self.app = self.out / "DimitV2.app"
-        self.zip = self.out / "DimitV2-1.2.zip"
-        self.feed = self.root / "docs/appcast.xml"
+        self.app = self.out / "Dimit.app"
+        self.zip = self.out / "Dimit-1.2.zip"
 
     def mock(self, name, body, directory=None):
         path = (directory or self.bin) / name
@@ -108,7 +103,6 @@ class ShellScripts(unittest.TestCase):
         (contents / "Info.plist").write_bytes(plistlib.dumps({
             "CFBundleShortVersionString": version,
             "CFBundleVersion": build,
-            "SUPublicEDKey": PUBLIC_KEY,
         }))
 
     def signature(self, developer=True, runtime=True, entitlements=False):
@@ -188,7 +182,7 @@ esac
         ])
         stage = self.out / "dmgroot"
         self.assertEqual(os.readlink(stage / "Applications"), "/Applications")
-        self.assertTrue((stage / "DimitV2.app/Contents/Info.plist").is_file())
+        self.assertTrue((stage / "Dimit.app/Contents/Info.plist").is_file())
 
     def test_notarize_rejects_adhoc_without_credentials(self):
         self.fixture_app()
@@ -240,77 +234,29 @@ esac
                 )
                 self.assertEqual(result.returncode, expected, result.stderr)
 
-    def test_appcast_rejects_invalid_metadata_and_missing_archive(self):
-        for version, build, error in [
-            ("bad", "123", "invalid release version"),
-            ("1.2", "bad", "invalid build number"),
-            ("1.2", "123", "missing build/release/DimitV2-1.2.zip"),
-        ]:
-            with self.subTest(version=version, build=build):
-                self.fixture_app(version, build)
-                self.assert_failure(self.run_script("make_appcast.sh"), error)
-        self.assertEqual(self.calls(), [])
-        self.assertFalse(self.feed.exists())
-
-    def test_appcast_rejects_adhoc(self):
-        self.fixture_app()
-        self.zip.write_bytes(b"fixture archive")
-        self.signature(developer=False, runtime=False)
-        self.assert_failure(self.run_script("make_appcast.sh"), "not Developer-ID signed")
-        self.assertFalse(self.feed.exists())
-
-    def setup_appcast(self, valid_signature):
-        self.fixture_app()
-        self.signature()
-        self.zip.write_bytes(b"fixture archive")
-        self.feed.parent.mkdir()
-        self.feed.write_text("<rss><channel/></rss>", encoding="utf-8")
-        self.mock("ditto", 'test "$1" = "-x"; cp -R build/release/DimitV2.app "$4/"')
-        bin_dir = self.out / "DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"
-        bin_dir.mkdir(parents=True)
-        root = ET.Element("rss")
-        item = ET.SubElement(ET.SubElement(root, "channel"), "item")
-        ET.SubElement(item, f"{{{SPARKLE}}}version").text = "202612040001"
-        ET.SubElement(item, f"{{{SPARKLE}}}shortVersionString").text = "1.2"
-        ET.SubElement(item, "enclosure", {
-            "url": "https://github.com/JFWooten4/dimit/releases/download/v1.2/DimitV2-1.2.zip",
-            "length": str(self.zip.stat().st_size),
-            f"{{{SPARKLE}}}edSignature": base64.b64encode(b"x" * 64).decode() if valid_signature else "",
-        })
-        generated = self.root / "generated.xml"
-        generated.write_bytes(ET.tostring(root))
-        self.env["MOCK_GENERATED"] = str(generated)
-        self.mock("generate_appcast", 'for arg in "$@"; do directory="$arg"; done\ncp "$MOCK_GENERATED" "$directory/appcast.xml"', bin_dir)
-        self.mock("generate_keys", f'test "$*" = "--account dimit-v2 -p"; echo "{PUBLIC_KEY}"', bin_dir)
-        self.mock("sign_update", 'test "$1" = "--verify"', bin_dir)
-        return generated
-
-    def test_appcast_rejects_a_different_signing_key(self):
-        self.setup_appcast(True)
-        info = self.app / "Contents/Info.plist"
-        metadata = plistlib.loads(info.read_bytes())
-        metadata["SUPublicEDKey"] = ""
-        info.write_bytes(plistlib.dumps(metadata))
-        original = self.feed.read_bytes()
-        self.assert_failure(self.run_script("make_appcast.sh"), "rebuild with DIMIT_SPARKLE_PUBLIC_KEY")
-        self.assertEqual(self.feed.read_bytes(), original)
-        self.assertFalse(any(call.startswith("generate_appcast ") for call in self.calls()))
-
-    def test_appcast_rejects_unsigned_feed_atomically(self):
-        self.setup_appcast(False)
-        original = self.feed.read_bytes()
-        self.assert_failure(self.run_script("make_appcast.sh"), "appcast validation failed")
-        self.assertEqual(self.feed.read_bytes(), original)
-        self.assertFalse(any(call.startswith("sign_update ") for call in self.calls()))
-        self.assertEqual(list(self.feed.parent.glob(".appcast.*")), [])
-
-    def test_appcast_valid_feed_is_verified_and_replaced(self):
-        generated = self.setup_appcast(True)
-        result = self.run_script("make_appcast.sh")
+    def test_source_update_checks_clean_tracking_branch(self):
+        remote = self.root / "remote.git"
+        repo = self.root / "checkout"
+        def git(*args):
+            return subprocess.check_output(["git", *map(str, args)], text=True, env=self.env).strip()
+        git("init", "--bare", remote)
+        git("clone", remote, repo)
+        git("-C", repo, "config", "user.email", "fixture@example.invalid")
+        git("-C", repo, "config", "user.name", "Fixture")
+        (repo / "scripts").mkdir()
+        (repo / "scripts/build.sh").write_text("#!/bin/bash\n")
+        git("-C", repo, "add", ".")
+        git("-C", repo, "commit", "-m", "initial")
+        git("-C", repo, "push", "-u", "origin", "HEAD")
+        head = git("-C", repo, "rev-parse", "HEAD")
+        result = self.run_script("source-update.sh", "check", str(repo), "")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.feed.read_bytes(), generated.read_bytes())
-        self.assertTrue(self.calls()[-1].startswith("sign_update <--verify> <--account> <dimit-v2>"))
-        self.assertEqual(list(self.feed.parent.glob(".appcast.*")), [])
+        self.assertEqual(result.stdout.strip(), head)
+        result = self.run_script("source-update.sh", "check", str(repo), head)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "")
+        (repo / "untracked").touch()
+        self.assert_failure(self.run_script("source-update.sh", "check", str(repo), head), "local changes")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
-// Run only in a disposable macOS login session. Dimit v2 restores display
-// colours on launch and quit, and shares the gamma tables with Dimit.
+// Run only in a disposable macOS login session: Dimit restores display colours
+// on launch and quit. Never run against an existing Dimit instance.
 import AppKit
 import CoreGraphics
 import Darwin
@@ -40,7 +40,7 @@ func exercise(_ executable: URL, _ output: URL, signal: Bool) throws {
     try child.run()
     defer {
         if child.isRunning {
-            // Signal only the child we launched.
+            // Only the child we launched; do not kill other Dimit processes.
             kill(child.processIdentifier, SIGKILL)
             child.waitUntilExit()
         }
@@ -100,20 +100,19 @@ func checkOracle() throws {
 
 do {
     guard CommandLine.arguments.count == 3 else {
-        throw SmokeFailure("Usage: smoke-app <DimitV2.app> <diagnostic-directory>")
+        throw SmokeFailure("Usage: smoke-app <Dimit.app> <diagnostic-directory>")
     }
     try checkOracle()
     guard CGSessionCopyCurrentDictionary() != nil else {
         print("SKIP: no macOS graphical login session; AppKit smoke test unsupported")
         exit(77)
     }
-    let displayAppIDs = ["app.dimit.v2.mac", "app.dimit.mac"]
-    guard displayAppIDs.allSatisfy({ NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }) else {
-        throw SmokeFailure("An existing Dimit v2 or the original Dimit instance is running; refusing to interfere")
+    guard NSRunningApplication.runningApplications(withBundleIdentifier: "app.dimit.mac").isEmpty else {
+        throw SmokeFailure("An existing Dimit instance is running; refusing to interfere")
     }
     let app = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
     let diagnostics = URL(fileURLWithPath: CommandLine.arguments[2], isDirectory: true)
-    let executable = app.appendingPathComponent("Contents/MacOS/DimitV2")
+    let executable = app.appendingPathComponent("Contents/MacOS/Dimit")
     try FileManager.default.createDirectory(at: diagnostics, withIntermediateDirectories: true)
     try exercise(executable, diagnostics.appendingPathComponent("appkit-quit.log"), signal: false)
     try exercise(executable, diagnostics.appendingPathComponent("sigterm.log"), signal: true)

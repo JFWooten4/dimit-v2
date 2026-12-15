@@ -1,4 +1,4 @@
-# Contributing to Dimit v2
+# Contributing to Dimit V2
 
 Hardware testing and a fluent review of the Uzbek (Latin) and Russian strings
 are especially useful contributions. See [the tester checklist](docs/TESTING_CHECKLIST.md)
@@ -16,7 +16,7 @@ scripts/build.sh
 Bootstrap installs XcodeGen through Homebrew if it is missing. The project uses
 the Swift 6 toolchain in Swift 5 language mode. Edit `project.yml`, then run
 bootstrap again; the generated `Dimit.xcodeproj` is gitignored. Quit any running
-copy of Dimit v2 before `scripts/build.sh` performs its launch check.
+copy of Dimit before `scripts/build.sh` performs its launch check.
 
 Read [CLAUDE.md](CLAUDE.md), [the architecture](docs/ARCHITECTURE.md), and
 [the PR requirements](docs/PLAN.md#3-pr-requirements-every-cycle) before changing
@@ -43,4 +43,4 @@ For documentation changes, run the [documentation checks](docs/DOCUMENTATION.md)
 See [CI and local checks](docs/CI.md) for the full check inventory, diagnostic
 artifacts, and commands to reproduce checks before opening a pull request.
 
-Contributions are made under the project's [MIT licence](LICENSE).
+Contributions to this fork are made under [AGPL-3.0](LICENSE). Preserve the [original MIT license and copyright](LICENSE-base) and [third-party notices](Licenses/NOTICE.md). Run `python3 scripts/check-licenses.py` and `python3 scripts/test-license-compliance.py` before changing a dependency or license file.

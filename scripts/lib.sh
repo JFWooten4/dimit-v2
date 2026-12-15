@@ -5,11 +5,10 @@
 # latter, so bumping project.yml between steps can't mislabel an artifact
 # (C6 review).
 OUT=build/release
-APP="$OUT/DimitV2.app"
+APP="$OUT/Dimit.app"
 
 app_version() { /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$1/Contents/Info.plist"; }
 app_build()   { /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$1/Contents/Info.plist"; }
-app_sparkle_key() { /usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$1/Contents/Info.plist"; }
 
 require_app() {
     [ -d "$1" ] || { echo "no app at $1 — run scripts/build.sh first" >&2; exit 1; }

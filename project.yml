@@ -3,7 +3,7 @@
 # there is never a merge conflict in a generated pbxproj.
 name: Dimit
 options:
-  bundleIdPrefix: app.dimit.v2
+  bundleIdPrefix: app.dimit
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
@@ -33,15 +33,8 @@ packages:
   KeyboardShortcuts:
     url: https://github.com/sindresorhus/KeyboardShortcuts
     exactVersion: 1.9.4
-  # CLAUDE.md §2 pre-approves "sparkle-project/Sparkle (updates)"; C7 wires
-  # it in. The only network code in the app, and inert until the user opts
-  # in (ARCHITECTURE.md §4). Pinned exactly, like KeyboardShortcuts.
-  Sparkle:
-    url: https://github.com/sparkle-project/Sparkle
-    exactVersion: 2.9.6
 targets:
   Dimit:
-    productName: DimitV2
     type: application
     platform: macOS
     deploymentTarget: "13.0"
@@ -49,9 +42,17 @@ targets:
       - path: Dimit
         excludes:
           - Info.plist # referenced via INFOPLIST_FILE below, not as a copied resource
+      - path: scripts/source-update.sh
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
+      - path: LICENSE-base
+        buildPhase: resources
+      - path: Licenses
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: KeyboardShortcuts
-      - package: Sparkle
     # No top-level `info:` key: that tells XcodeGen to *generate and own*
     # the plist (it silently overwrites a hand-written one with its own
     # minimal template on every `generate`, which cost a debugging round
@@ -59,10 +60,10 @@ targets:
     # never touches it and Xcode's build system just uses it as-is.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.dimit.v2.mac
-        PRODUCT_NAME: DimitV2
-        PRODUCT_MODULE_NAME: Dimit
-        MARKETING_VERSION: "2.0"
+        PRODUCT_BUNDLE_IDENTIFIER: app.dimit.mac
+        PRODUCT_NAME: Dimit
+        DIMIT_SOURCE_REVISION: ""
+        MARKETING_VERSION: "0.6"
         CURRENT_PROJECT_VERSION: "1"
         INFOPLIST_FILE: Dimit/Info.plist
         SWIFT_EMIT_LOC_STRINGS: YES
@@ -80,7 +81,7 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         BUNDLE_LOADER: "$(TEST_HOST)"
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/DimitV2.app/Contents/MacOS/DimitV2"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Dimit.app/Contents/MacOS/Dimit"
 schemes:
   Dimit:
     build:

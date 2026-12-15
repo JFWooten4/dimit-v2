@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a reproducible problem with Dimit v2
+about: Report a reproducible problem with Dimit V2
 title: ''
 labels: bug
 assignees: ''
@@ -23,14 +23,14 @@ DisplayPort, USB-C, and any dock or adapter):
 2.
 3.
 
-**Expected behaviour**
+**Expected behavior**
 
-**Actual behaviour**
+**Actual behavior**
 
 **Relevant settings** (warmth, brightness, PWM-Safe, experimental DDC,
 automatic brightness, True Tone):
 
 **Optional evidence**
-For colour changes, describe what you see on the physical screen: screenshots
-do not show gamma tint. State whether OFF, Quit, or Restore Colours restores
+For color changes, describe what you see on the physical screen: screenshots
+do not show gamma tint. State whether OFF, Quit, or Restore Colors restores
 the display.

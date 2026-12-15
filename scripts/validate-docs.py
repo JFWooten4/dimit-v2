@@ -18,7 +18,6 @@ import yaml
 
 
 MARKDOWN = MarkdownIt("commonmark").enable("table")
-ORIGINAL_WEBSITE = "https://azakapro.github.io/dimit/"
 
 
 class HTMLReferences(HTMLParser):
@@ -175,9 +174,12 @@ def consistency_errors(project, readme, contributing, landing):
         for entry in requirements
     ):
         errors.append("Landing page minimum macOS version must match in all three languages")
-    downloads = re.findall(r'<a class="cta" href="([^"]+)">', landing)
-    if ORIGINAL_WEBSITE not in readme or downloads != [ORIGINAL_WEBSITE] * 3:
-        errors.append("README and all three landing pages must link to the original Dimit website")
+    beta = re.search(r"current v([\d.]+) beta", readme)
+    downloads = re.findall(r'href="[^"]*/releases/download/v([\d.]+)/Dimit-([\d.]+)\.dmg"', landing)
+    if beta and (len(downloads) != 3 or any(
+        tag != beta[1] or artifact != beta[1] for tag, artifact in downloads
+    )):
+        errors.append("README beta version and landing page download versions differ")
     return errors
 
 
@@ -216,15 +218,14 @@ class ValidationTests(unittest.TestCase):
     def test_metadata_drift(self):
         project = {"targets": {"Dimit": {"deploymentTarget": "13.0"}},
                    "settings": {"base": {"SWIFT_VERSION": "5.0"}}}
-        readme = f"Requires **macOS 13 or later**. Swift 5 language mode. [Releases]({ORIGINAL_WEBSITE})"
+        readme = "Requires **macOS 13 or later**. Swift 5 language mode. current v0.6 beta"
         contributing = "Swift 5 language mode"
         landing = ('<span class="req">macOS 13</span>'
-                   f'<a class="cta" href="{ORIGINAL_WEBSITE}">Releases</a>') * 3
+                   '<a href="https://example.org/releases/download/v0.6/Dimit-0.6.dmg">Download</a>') * 3
         self.assertEqual(consistency_errors(project, readme, contributing, landing), [])
         self.assertTrue(consistency_errors(project, readme.replace("macOS 13", "macOS 14"),
                                            contributing, landing))
-        self.assertTrue(consistency_errors(project, readme, contributing,
-                                           landing.replace(ORIGINAL_WEBSITE, "https://github.com/JFWooten4/dimit/releases", 1)))
+        self.assertTrue(consistency_errors(project, readme, contributing, landing.replace("0.6", "0.7")))
 
 
 def main():

@@ -14,15 +14,16 @@ their scope, not a claim that every workflow has passed on a particular build.
 
 | Workflow | Evidence produced |
 |---|---|
-| [XCTest](../.github/workflows/ci.yml) | Independent State, Schedule, Solar, Display, PWM, Rendering, and Utilities test groups; test-group inventory validation; individual and combined coverage reports and result bundles. |
+| [XCTest](../.github/workflows/ci.yml) | Independent State, Schedule, Solar, Display, PWM, Rendering, Accessibility, and Utilities test groups; test-group inventory validation; individual and combined coverage reports and result bundles. |
 | [Compilation](../.github/workflows/compilation.yml) | Debug and Release compilation for arm64 and x86_64 on the configured Xcode and macOS runners; executable architecture and deployment target checks. Compilation alone does not prove runtime compatibility on older systems. |
 | [Swift analysis](../.github/workflows/swift-analysis.yml) | Compiler concurrency diagnostics and Xcode static analyzer diagnostics. |
 | [Address Sanitizer](../.github/workflows/address-sanitizer.yml) and [Thread Sanitizer](../.github/workflows/thread-sanitizer.yml) | Independent instrumented XCTest runs for memory and threading defects on exercised paths. Absence of a report is not proof that all races or memory errors are absent. |
 | [Application smoke tests](../.github/workflows/smoke.yml) | AppKit launch readiness, process survival, and clean termination via AppKit and SIGTERM in a disposable graphical session; diagnostic logs. A missing graphical session limits this evidence. |
 | [Release packaging](../.github/workflows/release-packaging.yml) | Ad-hoc Release build, signature and architecture checks, ZIP and DMG contents, and installer artwork and layout files. This is not Developer ID notarization or end-user Gatekeeper verification. |
-| [Shell scripts](../.github/workflows/shell-scripts.yml) | Bash syntax, ShellCheck, and fixture-based bootstrap, build, packaging, signing guard, and appcast regression tests without real signing or uploads. |
+| [Shell scripts](../.github/workflows/shell-scripts.yml) | Bash syntax, ShellCheck, and fixture-based bootstrap, build, packaging, signing guard, and source-update regression tests without real signing or uploads. |
 | [Project generation](../.github/workflows/project-reproducibility.yml), [resources](../.github/workflows/resources.yml), and [localization](../.github/workflows/localization.yml) | Project generation checks, configuration and bundle validation, asset compilation, and string and localized resource integrity. |
-| [Documentation](../.github/workflows/documentation.yml), [website](../.github/workflows/website.yml), [repository hygiene](../.github/workflows/repository-hygiene.yml), and [workflow security](../.github/workflows/workflow-security.yml) | Static content, structure, links, appcast, repository hygiene, and workflow policy checks. None exercises a physical display or proves a release was published. |
+| [Documentation](../.github/workflows/documentation.yml), [website](../.github/workflows/website.yml), [repository hygiene](../.github/workflows/repository-hygiene.yml), and [workflow security](../.github/workflows/workflow-security.yml) | Static content, structure, links, repository hygiene, and workflow policy checks. None exercises a physical display or proves a release was published. |
+| [License compliance](../.github/workflows/license-compliance.yml) | Verifies preserved license texts, third-party notices, and resolved Swift dependency license compatibility. Release packaging checks the bundled notices. These checks are not a legal compliance determination. |
 
 Inspect the Actions run for the exact commit, including failed, cancelled,
 skipped, and queued jobs. Use the XCTest result bundles and coverage reports
@@ -77,6 +78,8 @@ environment for the documentation and workflow-security tools.
     python3 scripts/workflow-security.py
     python3 scripts/test-check-project.py -v
     python3 scripts/dependency-inventory.py --self-test
+    python3 scripts/check-licenses.py
+    python3 scripts/test-license-compliance.py
 
 See the [documentation checks](DOCUMENTATION.md) and
 [dependency inventory](DEPENDENCY-INVENTORY.md) for their full commands.
@@ -93,7 +96,6 @@ narrow exceptions as [Shell scripts](../.github/workflows/shell-scripts.yml):
       bash -n "$script" || exit 1
       case "$script" in
         scripts/lib.sh) shellcheck -x -P . --exclude=SC2034 "$script" || exit 1 ;;
-        scripts/make_appcast.sh) shellcheck -x -P . --exclude=SC2012 "$script" || exit 1 ;;
         *) shellcheck -x -P . "$script" || exit 1 ;;
       esac
     done < <(git ls-files -z -- '*.sh')
@@ -128,7 +130,7 @@ class, add `-only-testing:DimitTests/ClassName` to the test command.
       -derivedDataPath build/local-resources
     plutil -lint Dimit.xcodeproj/project.pbxproj
     python3 scripts/validate-resources.py --bundle \
-      build/local-resources/Build/Products/Release/DimitV2.app
+      build/local-resources/Build/Products/Release/Dimit.app
 
 For instrumented tests, use the same flags as the separate sanitizer jobs:
 
@@ -149,7 +151,7 @@ For static analysis and stricter concurrency diagnostics:
     xcodebuild analyze -project Dimit.xcodeproj -scheme Dimit \
       -configuration Debug -destination 'platform=macOS'
 
-For native smoke testing and packaging, quit running Dimit v2 instances and
+For native smoke testing and packaging, quit running Dimit instances and
 use a disposable graphical login session. Do not sign, notarize, or publish
 anything as part of local validation:
 
@@ -189,7 +191,7 @@ passing results.
 | Sleep and wake | Simulated wake and reconfiguration events, reapplication and overlay recreation. | Perform real sleep, lid close, wake, and display sleep on physical Macs with the filter and PWM-Safe active. Verify tint, brightness, overlays, and recovery after wake. |
 | Quit and crash recovery | Mock restore paths and real process lifecycle checks on a hosted macOS session. | Verify actual panel colors and hardware brightness on OFF, menu quit, SIGTERM, force quit, and relaunch. A clean process exit does not establish restoration of a physical panel. |
 | Extreme dim and capture | Render math, dim floor, and off-screen layout checks. | At brightness below 30%, check physical dimming, overlay coverage across displays and Spaces, fullscreen and HDR content, and unaffected screenshots, recordings, and screen sharing. |
-| UI and OS integration | Off-screen layout and contrast tests, state persistence, schedule logic, and update-controller tests. | Check the live menu bar and popover, keyboard navigation, VoiceOver in all three languages, global hotkeys, permissions, logout/login and reboot, and real scheduled transitions. Verify translations with fluent speakers. |
+| UI and OS integration | Off-screen layout and contrast tests in English, Russian, and Uzbek, native accessibility names, state persistence, schedule logic, and update-controller tests. | Check the live menu bar and popover, keyboard navigation, VoiceOver in all three languages, global hotkeys, permissions, logout/login and reboot, and real scheduled transitions. Verify translations with fluent speakers. |
 | Performance and compatibility | Automated tests and build configurations exercise selected workloads and toolchains. | Measure idle CPU over five minutes, popover opening, and slider-to-screen latency on target systems. Exercise actual installations on the supported macOS releases and Intel and Apple Silicon hardware. |
 
 Gamma API success and read-back describe the stored lookup table, not the

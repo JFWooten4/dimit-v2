@@ -53,7 +53,7 @@ def tracked_paths():
   # Limit discovery to public project configuration and resource directories.
   output = subprocess.check_output([
     "git", "ls-files", "-z", "--", "project.yml", ".github/workflows",
-    ".github/ISSUE_TEMPLATE", "Dimit/Info.plist", "Dimit/Resources", "docs/appcast.xml",
+    ".github/ISSUE_TEMPLATE", "Dimit/Info.plist", "Dimit/Resources",
   ])
   return [Path(p.decode("utf-8")) for p in output.split(b"\0") if p]
 
@@ -119,8 +119,8 @@ def validate_metadata(project, info, bundle=None):
           and target["platform"] == "macOS", "invalid XcodeGen application target")
   require(settings["INFOPLIST_FILE"] == "Dimit/Info.plist",
           "XcodeGen must use the checked-in Info.plist")
-  require(target["productName"] == settings["PRODUCT_NAME"] == "DimitV2"
-          and settings["PRODUCT_BUNDLE_IDENTIFIER"] == "app.dimit.v2.mac",
+  require(settings["PRODUCT_NAME"] == "Dimit"
+          and settings["PRODUCT_BUNDLE_IDENTIFIER"] == "app.dimit.mac",
           "invalid product identity")
   for key in ("MARKETING_VERSION", "CURRENT_PROJECT_VERSION"):
     require(re.fullmatch(r"[0-9]+(?:\.[0-9]+){0,2}", str(settings[key])),
@@ -130,7 +130,7 @@ def validate_metadata(project, info, bundle=None):
           and str(project["settings"]["base"]["MACOSX_DEPLOYMENT_TARGET"]) == deployment,
           "inconsistent deployment targets")
   expected = {
-    "CFBundleName": "DimitV2", "CFBundleDisplayName": "Dimit v2",
+    "CFBundleName": "Dimit", "CFBundleDisplayName": "Dimit V2",
     "CFBundlePackageType": "APPL", "LSUIElement": True,
     "LSMinimumSystemVersion": deployment, "NSPrincipalClass": "NSApplication",
     "CFBundleDevelopmentRegion": "en",
@@ -196,7 +196,6 @@ def validate(bundle):
       if parent == catalog or (catalog in parent.parents and parent.suffix.endswith("set")):
         require(parent / "Contents.json" in tracked, f"{parent}: missing Contents.json")
   validate_icons(catalog / "AppIcon.appiconset/Contents.json", tracked)
-  require(ET.parse("docs/appcast.xml").getroot().tag == "rss", "appcast must be RSS")
   validate_metadata(read_project(Path("project.yml")), read_plist(Path("Dimit/Info.plist")),
                     bundle)
   print("Configuration and resource validation passed.")
@@ -204,7 +203,7 @@ def validate(bundle):
 
 if __name__ == "__main__":
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("--bundle", type=Path, help="also validate the built DimitV2.app")
+  parser.add_argument("--bundle", type=Path, help="also validate the built Dimit.app")
   args = parser.parse_args()
   try:
     validate(args.bundle)
