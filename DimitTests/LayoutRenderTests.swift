@@ -223,7 +223,14 @@ final class LayoutRenderTests: XCTestCase {
         for locale in locales {
             let labels = expected[locale]!
             let view = popover(locale: locale, osMajorVersion: 26)
-            withAccessibilityTree(view) { nodes in
+            withAccessibilityTree(view, ready: { nodes in
+                let sliders = nodes.filter { accessibilityRole($0) == NSAccessibility.Role.slider.rawValue }
+                return sliders.count == 2
+                    && labels.prefix(2).allSatisfy { label in sliders.contains { hasName($0, label) } }
+                    && nodes.contains {
+                        accessibilityRole($0) == NSAccessibility.Role.button.rawValue && hasName($0, labels[2])
+                    }
+            }) { nodes in
                 let sliders = nodes.filter { accessibilityRole($0) == NSAccessibility.Role.slider.rawValue }
                 XCTAssertEqual(sliders.count, 2, "\(locale): both sliders must be discoverable")
                 for label in labels.prefix(2) {
@@ -281,25 +288,40 @@ final class LayoutRenderTests: XCTestCase {
     }
 
     private func hasName(_ node: NSObject, _ name: String) -> Bool {
+        func matches(_ value: Any?) -> Bool {
+            (value as? String) == name || (value as? NSAttributedString)?.string == name
+        }
+        func values(_ element: NSObject, selector: String, attribute: String) -> [Any?] {
+            let modern = NSSelectorFromString(selector)
+            let legacy = NSSelectorFromString("accessibilityAttributeValue:")
+            return [
+                element.responds(to: modern) ? element.perform(modern)?.takeUnretainedValue() : nil,
+                element.responds(to: legacy) ? element.perform(legacy, with: attribute as NSString)?.takeUnretainedValue() : nil,
+            ]
+        }
         let attributes = [
             ("accessibilityLabel", "AXDescription"),
             ("accessibilityTitle", "AXTitle"),
         ]
-        // SwiftUI/AppKit proxies can return a different value for the modern
-        // selector and the legacy AX attribute. Inspect both name attributes
-        // independently; help text alone is not an accessible name.
-        let legacy = NSSelectorFromString("accessibilityAttributeValue:")
-        return attributes.contains { selector, attribute in
-            if accessibilityValue(node, selector: selector, attribute: attribute) as? String == name {
-                return true
-            }
-            guard node.responds(to: legacy) else { return false }
-            return node.perform(legacy, with: attribute as NSString)?.takeUnretainedValue() as? String == name
+        if attributes.contains(where: { selector, attribute in
+            values(node, selector: selector, attribute: attribute).contains(where: matches)
+        }) {
+            return true
         }
+        // AppKit can expose a control's name through its explicitly linked
+        // title element rather than a string on the control itself. Do not
+        // accept unrelated neighboring text, a tooltip, or the slider value.
+        return values(node, selector: "accessibilityTitleUIElement", attribute: "AXTitleUIElement")
+            .compactMap { $0 as? NSObject }
+            .contains { title in
+                (attributes + [("accessibilityValue", "AXValue")]).contains { selector, attribute in
+                    values(title, selector: selector, attribute: attribute).contains(where: matches)
+                }
+            }
     }
 
     private func withAccessibilityTree<V: View>(
-        _ view: V, inspect: ([NSObject]) -> Void
+        _ view: V, ready: ([NSObject]) -> Bool, inspect: ([NSObject]) -> Void
     ) {
         let hosting = NSHostingView(rootView: view)
         let size = hosting.fittingSize
@@ -361,8 +383,7 @@ final class LayoutRenderTests: XCTestCase {
 
         let deadline = Date().addingTimeInterval(3)
         var nodes = collectNodes()
-        while nodes.filter({ accessibilityRole($0) == NSAccessibility.Role.slider.rawValue }).count < 2,
-              Date() < deadline {
+        while !ready(nodes), Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
             hosting.layoutSubtreeIfNeeded()
             nodes = collectNodes()
