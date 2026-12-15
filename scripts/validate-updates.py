@@ -1,26 +1,21 @@
 #!/usr/bin/env python3
-"""Offline consistency checks for the Sparkle update contract.
+"""Offline consistency checks for the Git source updater and release downloads.
 
-An empty feed or one advertising an older signed release is legitimate:
-the marketing version can advance before the next release is published.
-No signing credentials, remote downloads, or publishing are required.
+No network access, signing credentials, or publishing are required.
 """
 
 import argparse
-import base64
 from html.parser import HTMLParser
 from pathlib import Path
 import plistlib
 import re
 import runpy
 import sys
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-FEED = "https://azakapro.github.io/dimit/appcast.xml"
-RELEASES = "https://github.com/azakapro/dimit/releases"
+RELEASES = "https://github.com/JFWooten4/dimit/releases"
 BUNDLE = "app.dimit.mac"
-SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+HELPER = "scripts/source-update.sh"
 
 
 def require(condition, message):
@@ -42,23 +37,16 @@ def build_number(value):
 
 
 def check_update_settings(info):
-  require(info.get("SUFeedURL") == FEED, "unexpected or insecure Sparkle feed URL")
-  require(info.get("SUEnableAutomaticChecks") is False,
-          "Sparkle automatic checks must default to off")
-  require(info.get("SUAllowsAutomaticUpdates", True) is True
-          or info.get("SUAllowsAutomaticUpdates") is False,
-          "invalid automatic update setting")
-  require(info.get("SUAutomaticallyUpdate", False) is False,
-          "Sparkle automatic installation must not default to on")
-  key = info.get("SUPublicEDKey")
-  require(isinstance(key, str), "missing Sparkle public EdDSA key")
-  decoded = base64.b64decode(key, validate=True)
-  require(len(decoded) == 32 and base64.b64encode(decoded).decode() == key,
-          "invalid Sparkle public EdDSA key")
-  require(not info.get("SUPublicDSAKey") and not info.get("SUPublicDSAKeyFile"),
-          "legacy DSA signing must not replace EdDSA")
+  require(not any(key.startswith("SU") for key in info),
+          "obsolete Sparkle settings must not be present")
   require(not info.get("NSAppTransportSecurity"),
           "update configuration must not weaken App Transport Security")
+
+
+def check_revision(revision):
+  require(isinstance(revision, str) and (
+    revision == "" or re.fullmatch(r"[0-9a-f]{40}", revision)),
+    "source revision must be empty or a full Git commit SHA")
 
 
 class Landing(HTMLParser):
@@ -97,23 +85,6 @@ def check_landing(html, version):
     for label in page.labels), "localized release labels must match marketing version")
 
 
-def check_feed(path, version):
-  # Reuse the website check for XML integrity, full archives, immutable URLs,
-  # positive lengths, and EdDSA signature encoding rather than duplicating it.
-  runpy.run_path(str(ROOT / "scripts/validate-website.py"))["check_appcast"](path)
-  items = []
-  for item in ET.parse(path).getroot().findall("channel/item"):
-    enclosure = item.find("enclosure")
-    build = item.findtext(SPARKLE + "version") or enclosure.get(SPARKLE + "version")
-    release = item.findtext(SPARKLE + "shortVersionString") or enclosure.get(SPARKLE + "shortVersionString")
-    items.append((build_number(build), version_tuple(release)))
-  ordered = sorted(items)
-  require(all(left[1] < right[1] for left, right in zip(ordered, ordered[1:])),
-          "marketing versions must increase with Sparkle build numbers")
-  require(not ordered or ordered[-1][1] <= version_tuple(version),
-          "appcast advertises a version newer than the project")
-
-
 def check_metadata(project, info, config, built=None):
   settings = project["targets"]["Dimit"]["settings"]["base"]
   require(settings.get("PRODUCT_BUNDLE_IDENTIFIER") == BUNDLE, "unexpected application bundle ID")
@@ -131,10 +102,19 @@ def check_metadata(project, info, config, built=None):
   }
   for key, value in expected.items():
     require(info.get(key) == value, f"source plist must use project setting for {key}")
-  require("Sparkle" in project["packages"]
-          and project["packages"]["Sparkle"].get("url") == "https://github.com/sparkle-project/Sparkle"
-          and {"package": "Sparkle"} in project["targets"]["Dimit"]["dependencies"],
-          "application must link the configured Sparkle package")
+  target = project["targets"]["Dimit"]
+  require(not any(name.lower() == "sparkle" or
+                  "sparkle-project/sparkle" in package.get("url", "").lower()
+                  for name, package in project.get("packages", {}).items())
+          and not any(dependency.get("package", "").lower() == "sparkle"
+                      for dependency in target.get("dependencies", [])),
+          "application must not link the superseded Sparkle package")
+  require({"path": HELPER, "buildPhase": "resources"} in target.get("sources", []),
+          "source update helper must be bundled as a resource")
+  require(info.get("DimitSourceRevision") == "$(DIMIT_SOURCE_REVISION)",
+          "source plist must use the Git revision build setting")
+  require("DIMIT_SOURCE_REVISION" in settings, "missing source revision build setting")
+  check_revision(settings["DIMIT_SOURCE_REVISION"])
   check_update_settings(info)
   if built is not None:
     check_update_settings(built)
@@ -142,12 +122,23 @@ def check_metadata(project, info, config, built=None):
       "CFBundleIdentifier": BUNDLE,
       "CFBundleShortVersionString": version,
       "CFBundleVersion": build,
-      "SUFeedURL": info["SUFeedURL"],
-      "SUPublicEDKey": info["SUPublicEDKey"],
-      "SUEnableAutomaticChecks": False,
     }.items():
       require(built.get(key) == value, f"built application differs for {key}")
+    check_revision(built.get("DimitSourceRevision"))
+    if settings["DIMIT_SOURCE_REVISION"]:
+      require(built["DimitSourceRevision"] == settings["DIMIT_SOURCE_REVISION"],
+              "built application differs for DimitSourceRevision")
   return version
+
+
+def check_helper(source, bundle=None):
+  require(source.is_file() and not source.is_symlink() and source.stat().st_size > 0,
+          "missing source update helper")
+  if bundle is not None:
+    helper = bundle / "Contents/Resources/source-update.sh"
+    require(helper.is_file() and not helper.is_symlink()
+            and helper.read_bytes() == source.read_bytes(),
+            "built source update helper missing or differs from source")
 
 
 def read_plist(path):
@@ -161,8 +152,8 @@ def main(bundle=None):
                            (ROOT / "Dimit/App/Config.swift").read_text(encoding="utf-8"),
                            read_plist(bundle / "Contents/Info.plist") if bundle else None)
   check_landing((ROOT / "docs/index.html").read_text(encoding="utf-8"), version)
-  check_feed(ROOT / "docs/appcast.xml", version)
-  print("Sparkle update configuration and release consistency passed.")
+  check_helper(ROOT / HELPER, bundle)
+  print("Git source update configuration and release consistency passed.")
 
 
 if __name__ == "__main__":
@@ -170,5 +161,5 @@ if __name__ == "__main__":
   parser.add_argument("--bundle", type=Path, help="also check an Xcode Release build (without version overrides)")
   try:
     main(parser.parse_args().bundle)
-  except (ValueError, OSError, KeyError, TypeError, ET.ParseError) as error:
+  except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
     sys.exit(f"Update validation failed: {error}")
