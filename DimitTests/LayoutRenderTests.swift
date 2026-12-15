@@ -67,7 +67,7 @@ final class LayoutRenderTests: XCTestCase {
             )
             let size = render(view, name: "settings-\(locale)")
             XCTAssertEqual(size.width, 520, accuracy: 0.5, "\(locale)")
-            XCTAssertEqual(size.height, 460, accuracy: 0.5, "\(locale)")
+            XCTAssertEqual(size.height, SettingsView.windowHeight, accuracy: 0.5, "\(locale)")
         }
     }
 
@@ -98,9 +98,9 @@ final class LayoutRenderTests: XCTestCase {
                     .frame(width: 520)
                 let size = render(view, name: "schedule-\(mode.rawValue)-\(locale)")
                 XCTAssertGreaterThan(size.height, 0, "\(mode.rawValue)/\(locale): view produced no content")
-                // SettingsView's real window is a fixed 520x460, and its
+                // SettingsView's real window is a fixed 520x520, and its
                 // TabView reserves roughly 40pt for the tab bar itself,
-                // leaving ~420pt of actual content height. An earlier
+                // leaving ~480pt of actual content height. An earlier
                 // version of this test only checked "&lt; 900" — comfortably
                 // true even for content that would need to scroll inside
                 // the real window, so it never actually proved the tab
@@ -112,7 +112,7 @@ final class LayoutRenderTests: XCTestCase {
                 // regression here means the tab now needs scrolling to
                 // see everything, in the one language (Russian) most
                 // likely to hit it first.
-                XCTAssertLessThan(size.height, 420, "\(mode.rawValue)/\(locale): exceeds the real Settings window's content height — this tab would now need scrolling")
+                XCTAssertLessThan(size.height, SettingsView.contentHeight, "\(mode.rawValue)/\(locale): exceeds the real Settings window's content height — this tab would now need scrolling")
             }
         }
     }
@@ -134,7 +134,7 @@ final class LayoutRenderTests: XCTestCase {
             .frame(width: 520)
             let size = render(view, name: "displays-\(locale)")
             XCTAssertGreaterThan(size.height, 0, "\(locale): produced no content")
-            XCTAssertLessThan(size.height, 420, "\(locale): exceeds the real Settings window's content height")
+            XCTAssertLessThan(size.height, SettingsView.contentHeight, "\(locale): exceeds the real Settings window's content height")
         }
     }
 
@@ -207,7 +207,7 @@ final class LayoutRenderTests: XCTestCase {
                 let size = render(view, name: name, appearance: appearance)
                 XCTAssertEqual(size.width, 520, accuracy: 0.5, name)
                 XCTAssertGreaterThan(size.height, 0, name)
-                XCTAssertLessThan(size.height, 420, name)
+                XCTAssertLessThan(size.height, SettingsView.contentHeight, name)
             }
         }
     }
