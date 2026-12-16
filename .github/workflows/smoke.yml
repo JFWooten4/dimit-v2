@@ -1,4 +1,4 @@
-name: Application smoke tests
+name: "💨"
 
 on:
   push:

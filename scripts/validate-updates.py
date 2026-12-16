@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline consistency checks for the source-checkout updater and release links.
+"""Offline consistency checks for the Git source updater and release downloads.
 
 No network access, signing credentials, or publishing are required.
 """
@@ -15,6 +15,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 RELEASES = "https://github.com/JFWooten4/dimit/releases"
 BUNDLE = "app.dimit.mac"
+HELPER = "scripts/source-update.sh"
 
 
 def require(condition, message):
@@ -35,17 +36,17 @@ def build_number(value):
   return int(value)
 
 
-def check_update_settings(info, built=False):
+def check_update_settings(info):
   require(not any(key.startswith("SU") for key in info),
-          "source updater must not use legacy Sparkle configuration")
+          "obsolete Sparkle settings must not be present")
   require(not info.get("NSAppTransportSecurity"),
           "update configuration must not weaken App Transport Security")
-  revision = info.get("DimitSourceRevision")
-  if built:
-    require(isinstance(revision, str) and (revision == "" or re.fullmatch(r"[0-9a-f]{40}", revision)),
-            "invalid built source revision")
-  else:
-    require(revision == "$(DIMIT_SOURCE_REVISION)", "source plist must use the revision build setting")
+
+
+def check_revision(revision):
+  require(isinstance(revision, str) and (
+    revision == "" or re.fullmatch(r"[0-9a-f]{40}", revision)),
+    "source revision must be empty or a full Git commit SHA")
 
 
 class Landing(HTMLParser):
@@ -101,22 +102,43 @@ def check_metadata(project, info, config, built=None):
   }
   for key, value in expected.items():
     require(info.get(key) == value, f"source plist must use project setting for {key}")
-  require("Sparkle" not in project.get("packages", {})
-          and not any(dep.get("package") == "Sparkle" for dep in project["targets"]["Dimit"]["dependencies"]),
-          "source updater must not link Sparkle")
-  require({"path": "scripts/source-update.sh", "buildPhase": "resources"}
-          in project["targets"]["Dimit"]["sources"], "source updater must be bundled")
-  require(settings.get("DIMIT_SOURCE_REVISION") == "", "source revision must default to empty")
+  target = project["targets"]["Dimit"]
+  require(not any(name.lower() == "sparkle" or
+                  "sparkle-project/sparkle" in package.get("url", "").lower()
+                  for name, package in project.get("packages", {}).items())
+          and not any(dependency.get("package", "").lower() == "sparkle"
+                      for dependency in target.get("dependencies", [])),
+          "application must not link the superseded Sparkle package")
+  require({"path": HELPER, "buildPhase": "resources"} in target.get("sources", []),
+          "source update helper must be bundled as a resource")
+  require(info.get("DimitSourceRevision") == "$(DIMIT_SOURCE_REVISION)",
+          "source plist must use the Git revision build setting")
+  require("DIMIT_SOURCE_REVISION" in settings, "missing source revision build setting")
+  check_revision(settings["DIMIT_SOURCE_REVISION"])
   check_update_settings(info)
   if built is not None:
-    check_update_settings(built, built=True)
+    check_update_settings(built)
     for key, value in {
       "CFBundleIdentifier": BUNDLE,
       "CFBundleShortVersionString": version,
       "CFBundleVersion": build,
     }.items():
       require(built.get(key) == value, f"built application differs for {key}")
+    check_revision(built.get("DimitSourceRevision"))
+    if settings["DIMIT_SOURCE_REVISION"]:
+      require(built["DimitSourceRevision"] == settings["DIMIT_SOURCE_REVISION"],
+              "built application differs for DimitSourceRevision")
   return version
+
+
+def check_helper(source, bundle=None):
+  require(source.is_file() and not source.is_symlink() and source.stat().st_size > 0,
+          "missing source update helper")
+  if bundle is not None:
+    helper = bundle / "Contents/Resources/source-update.sh"
+    require(helper.is_file() and not helper.is_symlink()
+            and helper.read_bytes() == source.read_bytes(),
+            "built source update helper missing or differs from source")
 
 
 def read_plist(path):
@@ -130,13 +152,8 @@ def main(bundle=None):
                            (ROOT / "Dimit/App/Config.swift").read_text(encoding="utf-8"),
                            read_plist(bundle / "Contents/Info.plist") if bundle else None)
   check_landing((ROOT / "docs/index.html").read_text(encoding="utf-8"), version)
-  helper = ROOT / "scripts/source-update.sh"
-  require(helper.is_file(), "source updater helper is missing")
-  if bundle:
-    bundled = bundle / "Contents/Resources/source-update.sh"
-    require(bundled.is_file() and bundled.read_bytes() == helper.read_bytes(),
-            "built application must contain the current source updater helper")
-  print("Source update configuration and release consistency passed.")
+  check_helper(ROOT / HELPER, bundle)
+  print("Git source update configuration and release consistency passed.")
 
 
 if __name__ == "__main__":
@@ -144,5 +161,5 @@ if __name__ == "__main__":
   parser.add_argument("--bundle", type=Path, help="also check an Xcode Release build (without version overrides)")
   try:
     main(parser.parse_args().bundle)
-  except (ValueError, OSError, KeyError, TypeError) as error:
+  except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
     sys.exit(f"Update validation failed: {error}")
