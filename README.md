@@ -22,7 +22,7 @@ license keys, activation, or telemetry.
 
 - **Warmth from 6500K to “0K”.** The display's gamma tables produce the tint;
   “0K” is a name for pure red, not a physical temperature.
-- **Software brightness down to 10%**, with settings applied across connected displays.
+- **Software brightness across connected displays.** Release the brightness slider at 0% to put the displays to sleep immediately. Use **Keep Mac awake at 0%** to prevent idle system sleep until the displays wake. Move the mouse or press a key to wake the displays.
 - **PWM-Safe mode** pins a supported hardware backlight at 100% and uses software
   dimming. Whether that eliminates pulsing depends on the panel; Dimit does not
   measure flicker. Third-party DDC/CI control is experimental and off by default.
