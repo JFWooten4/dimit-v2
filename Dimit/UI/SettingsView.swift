@@ -11,6 +11,9 @@ struct SettingsView: View {
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
     let restoreColours: () -> Void
 
+    static let windowHeight: CGFloat = 520
+    static let contentHeight: CGFloat = windowHeight - 40
+
     var body: some View {
         TabView {
             GeneralSettingsTab(appState: appState)
@@ -34,7 +37,7 @@ struct SettingsView: View {
             )
             .tabItem { Text("settings.tab.advanced") }
         }
-        .frame(width: 520, height: 460)
+        .frame(width: 520, height: Self.windowHeight)
         // CLAUDE.md §5's language override. Applied at this root (and at
         // the popover's and onboarding's) rather than by relaunching —
         // see AppState.locale's own comment for why that deviates from

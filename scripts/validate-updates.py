@@ -124,6 +124,7 @@ def check_metadata(project, info, config, built=None):
       "CFBundleVersion": build,
     }.items():
       require(built.get(key) == value, f"built application differs for {key}")
+    # Direct Xcode builds may have an empty revision; scripts/build.sh embeds HEAD.
     check_revision(built.get("DimitSourceRevision"))
     if settings["DIMIT_SOURCE_REVISION"]:
       require(built["DimitSourceRevision"] == settings["DIMIT_SOURCE_REVISION"],
@@ -141,6 +142,16 @@ def check_helper(source, bundle=None):
             "built source update helper missing or differs from source")
 
 
+def check_legacy_artifacts(root, bundle=None):
+  appcast = root / "docs/appcast.xml"
+  require(not appcast.exists() and not appcast.is_symlink(),
+          "obsolete appcast must not be published")
+  if bundle is not None:
+    framework = bundle / "Contents/Frameworks/Sparkle.framework"
+    require(not framework.exists() and not framework.is_symlink(),
+            "built application must not embed Sparkle")
+
+
 def read_plist(path):
   with path.open("rb") as stream:
     return plistlib.load(stream)
@@ -153,6 +164,7 @@ def main(bundle=None):
                            read_plist(bundle / "Contents/Info.plist") if bundle else None)
   check_landing((ROOT / "docs/index.html").read_text(encoding="utf-8"), version)
   check_helper(ROOT / HELPER, bundle)
+  check_legacy_artifacts(ROOT, bundle)
   print("Git source update configuration and release consistency passed.")
 
 

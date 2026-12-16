@@ -261,7 +261,7 @@ private struct PopoverSlider: NSViewRepresentable {
         slider.editingChanged = { [weak coordinator = context.coordinator] editing in
             coordinator?.parent.onEditingChanged(editing)
         }
-        slider.setAccessibilityLabel(label)
+        slider.localizedAccessibilityLabel = label
         slider.setAccessibilityValueDescription(valueDescription)
     }
 
@@ -284,6 +284,13 @@ private struct PopoverSlider: NSViewRepresentable {
     final class TrackingSlider: NSSlider {
         var editingChanged: ((Bool) -> Void)?
         var increment: Double?
+        var localizedAccessibilityLabel: String?
+
+        // NSSlider can derive its label from its cell instead of the setter.
+        // Return the current localized name directly on the native AX slider.
+        override func accessibilityLabel() -> String? {
+            localizedAccessibilityLabel ?? super.accessibilityLabel()
+        }
 
         override func mouseDown(with event: NSEvent) {
             editingChanged?(true)

@@ -330,6 +330,38 @@ final class ScheduleEngineTests: XCTestCase {
         XCTAssertEqual(try bellTarget(date(2026, 9, 8, 17), config: config).brightness, 0.5, accuracy: 0.000001)
     }
 
+    func test_bellCurve_usesConfiguredPeakWarmthInBothTimeBases() throws {
+        var config = bellConfig()
+        config.peakWarmthK = 3500
+        let clockPeak = try bellTarget(date(2026, 9, 8, 12), config: config)
+        XCTAssertEqual(clockPeak.warmthK, 3500, accuracy: 0.000001)
+        XCTAssertEqual(clockPeak.brightness, 0.8, accuracy: 0.000001)
+        XCTAssertEqual(try bellTarget(date(2026, 9, 8, 9), config: config).warmthK, 1750, accuracy: 0.000001)
+        XCTAssertEqual(try bellTarget(date(2026, 9, 8, 17), config: config).warmthK, 1750, accuracy: 0.000001)
+        XCTAssertEqual(try bellTarget(date(2026, 9, 8, 22), config: config).warmthK, 0, accuracy: 0.000001)
+
+        config.timeBasis = .login
+        config.loginPeakMinutes = 180
+        config.loginBedMinutes = 540
+        let start = date(2026, 9, 8, 23, 15)
+        let phases = ScheduleEngine.phases(forSessionStartingAt: start, mode: .bellCurve, config: config)
+        for (minutes, expected) in [(0, 0.0), (90, 1750.0), (180, 3500.0), (360, 1750.0), (540, 0.0)] {
+            let target = try XCTUnwrap(ScheduleEngine.target(
+                at: start.addingTimeInterval(Double(minutes) * 60), phases: phases, values: values
+            ))
+            XCTAssertEqual(target.warmthK, expected, accuracy: 0.000001)
+            XCTAssertTrue(target.isOn)
+        }
+    }
+
+    func test_bellCurve_clampsPeakWarmth() throws {
+        var config = bellConfig()
+        for (input, expected) in [(-100.0, Config.minWarmthK), (8000.0, Config.maxWarmthK)] {
+            config.peakWarmthK = input
+            XCTAssertEqual(try bellTarget(date(2026, 9, 8, 12), config: config).warmthK, expected)
+        }
+    }
+
     func test_bellCurve_easesAtBoundaries_andNeverJumpsOrExceedsItsRange() throws {
         let config = bellConfig()
         var last = try bellTarget(date(2026, 9, 8), config: config).brightness
@@ -382,7 +414,8 @@ final class ScheduleEngineTests: XCTestCase {
     }
 
     func test_bellCurve_configRoundTrips_andOldSchedulesKeepTheirValues() throws {
-        let original = bellConfig()
+        var original = bellConfig()
+        original.peakWarmthK = 3500
         XCTAssertEqual(try JSONDecoder().decode(ScheduleConfig.self, from: JSONEncoder().encode(original)), original)
         let oldJSON = Data(#"{"mode":"fixedTimes","rampMinutes":45,"fixedDayStart":{"hour":8,"minute":15}}"#.utf8)
         let old = try JSONDecoder().decode(ScheduleConfig.self, from: oldJSON)
@@ -392,6 +425,7 @@ final class ScheduleEngineTests: XCTestCase {
         XCTAssertEqual(old.peakTime, ScheduleConfig.defaults.peakTime)
         XCTAssertEqual(old.lowBrightness, ScheduleConfig.defaults.lowBrightness)
         XCTAssertEqual(old.peakBrightness, ScheduleConfig.defaults.peakBrightness)
+        XCTAssertEqual(old.peakWarmthK, Config.maxWarmthK)
     }
 
 
