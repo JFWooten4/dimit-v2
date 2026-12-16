@@ -47,6 +47,7 @@ struct PersistedState: Codable, Equatable {
     /// in 1.1 after a second monitor and beta feedback." Default false, so
     /// nobody's monitor starts receiving I2C traffic from an update.
     var ddcEnabled: Bool
+    var keepMacAwakeWhileDisplaysSleep: Bool
 
     static let defaults = PersistedState(
         isOn: false,
@@ -71,7 +72,8 @@ struct PersistedState: Codable, Equatable {
         locale: String? = nil,
         updateChecksEnabled: Bool = false,
         scheduleConfig: ScheduleConfig = .defaults,
-        ddcEnabled: Bool = false
+        ddcEnabled: Bool = false,
+        keepMacAwakeWhileDisplaysSleep: Bool = true
     ) {
         self.isOn = isOn
         self.warmthK = warmthK
@@ -83,6 +85,7 @@ struct PersistedState: Codable, Equatable {
         self.updateChecksEnabled = updateChecksEnabled
         self.scheduleConfig = scheduleConfig
         self.ddcEnabled = ddcEnabled
+        self.keepMacAwakeWhileDisplaysSleep = keepMacAwakeWhileDisplaysSleep
     }
 
     init(from decoder: Decoder) throws {
@@ -98,6 +101,8 @@ struct PersistedState: Codable, Equatable {
         updateChecksEnabled = try container.decodeIfPresent(Bool.self, forKey: .updateChecksEnabled) ?? fallback.updateChecksEnabled
         scheduleConfig = try container.decodeIfPresent(ScheduleConfig.self, forKey: .scheduleConfig) ?? fallback.scheduleConfig
         ddcEnabled = try container.decodeIfPresent(Bool.self, forKey: .ddcEnabled) ?? fallback.ddcEnabled
+        keepMacAwakeWhileDisplaysSleep = try container.decodeIfPresent(Bool.self, forKey: .keepMacAwakeWhileDisplaysSleep)
+            ?? fallback.keepMacAwakeWhileDisplaysSleep
     }
 }
 

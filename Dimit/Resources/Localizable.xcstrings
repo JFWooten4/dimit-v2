@@ -290,6 +290,50 @@
         }
       }
     },
+    "main.brightness.keep_mac_awake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Mac awake at 0%"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не давать Mac уснуть при 0%"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0% da Mac uyquga o‘tmasin"
+          }
+        }
+      }
+    },
+    "main.brightness.sleep_help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release at 0% to sleep the displays. Move the mouse or press a key to wake them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отпустите ползунок на 0%, чтобы перевести дисплеи в режим сна. Чтобы включить их, переместите мышь или нажмите клавишу."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displeylarni uyqu rejimiga o‘tkazish uchun slayderni 0% da qo‘yib yuboring. Ularni uyg‘otish uchun sichqonchani qimirlating yoki klavishni bosing."
+          }
+        }
+      }
+    },
     "main.off": {
       "localizations": {
         "en": {

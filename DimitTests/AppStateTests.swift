@@ -111,6 +111,28 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(reloaded.pwmSafe)
     }
 
+    func test_launchRestoresUsableBrightnessFromSavedZeroOrNearZero() throws {
+        let persistence = Persistence(suiteName: "test.\(UUID().uuidString)")
+        let display = DisplayInfo(id: 1, uuid: "test-display", name: "Display")
+
+        for (saved, expected) in [(0.0, Config.maxBrightness), (0.01, Config.minBrightness)] {
+            persistence.save(PersistedState(
+                isOn: true,
+                warmthK: PresetID.night.warmthK,
+                brightness: saved,
+                pwmSafe: false,
+                activePreset: PresetID.night.rawValue
+            ))
+
+            let state = AppState(persistence: persistence)
+            XCTAssertTrue(state.isOn)
+            XCTAssertEqual(state.brightness, expected)
+            XCTAssertNil(state.activePreset)
+            let initialCommand = try XCTUnwrap(Renderer.render(state.renderState, displays: [display]).first)
+            XCTAssertLessThan(initialCommand.overlayAlpha, 1)
+        }
+    }
+
     // Documents *why* flush() exists: without it, a change made moments
     // before quitting is still sitting in the 250 ms debounce and never
     // reaches disk. If this ever starts failing, persistence stopped being
@@ -132,11 +154,13 @@ final class AppStateTests: XCTestCase {
         let state = AppState(persistence: persistence)
         state.apply(preset: .night)
         state.isOn = true
+        state.keepMacAwakeWhileDisplaysSleep = false
 
         state.flush()
 
         let onDisk = Persistence(suiteName: suite).load()
         XCTAssertTrue(onDisk.isOn)
+        XCTAssertFalse(AppState(persistence: persistence).keepMacAwakeWhileDisplaysSleep)
         XCTAssertEqual(onDisk.warmthK, PresetID.night.warmthK)
         XCTAssertEqual(onDisk.brightness, PresetID.night.brightness)
         XCTAssertEqual(onDisk.activePreset, PresetID.night.rawValue)

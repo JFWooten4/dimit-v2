@@ -9,6 +9,7 @@ import SwiftUI
 final class MenuBarController: NSObject {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
+    private let displaySleepController = DisplaySleepController()
     private let appState: AppState
     private let pwmSafeCoordinator: PWMSafeCoordinator
     private let restoreColours: () -> Void
@@ -45,6 +46,9 @@ final class MenuBarController: NSObject {
             rootView: PopoverRoot(
                 appState: appState,
                 pwmSafeCoordinator: pwmSafeCoordinator,
+                sleepDisplays: { [weak self] keepMacAwake in
+                    self?.displaySleepController.sleepDisplays(keepMacAwake: keepMacAwake)
+                },
                 openSettings: { [weak self] in
                     // Close the transient popover first — otherwise the
                     // Settings window opens behind it and the popover's
@@ -237,10 +241,11 @@ final class MenuBarController: NSObject {
 private struct PopoverRoot: View {
     @ObservedObject var appState: AppState
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
+    let sleepDisplays: (Bool) -> Void
     let openSettings: () -> Void
 
     var body: some View {
-        PopoverView(appState: appState, pwmSafeCoordinator: pwmSafeCoordinator, openSettings: openSettings)
+        PopoverView(appState: appState, pwmSafeCoordinator: pwmSafeCoordinator, sleepDisplays: sleepDisplays, openSettings: openSettings)
             .environment(\.locale, appState.effectiveLocale)
     }
 }
