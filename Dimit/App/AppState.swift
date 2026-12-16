@@ -23,6 +23,7 @@ final class AppState: ObservableObject {
     @Published var isOn: Bool
     @Published var warmthK: Double { didSet { clearPresetIfDrifted() } }
     @Published var brightness: Double { didSet { clearPresetIfDrifted() } }
+    @Published var keepMacAwakeWhileDisplaysSleep: Bool
     @Published var pwmSafe: Bool
     @Published var activePreset: PresetID?
 
@@ -96,11 +97,19 @@ final class AppState: ObservableObject {
         self.persistence = persistence
         self.showsGammaBugHelp = osMajorVersion >= 26
         let saved = persistence.load()
+        // Display sleep is session-only. Recover to full brightness from a
+        // saved zero and use the normal minimum for very dim saved values.
+        let startupBrightness = saved.brightness > 0
+            ? saved.brightness.clamped(to: Config.minBrightness...Config.maxBrightness)
+            : Config.maxBrightness
         self.isOn = saved.isOn
         self.warmthK = saved.warmthK
-        self.brightness = saved.brightness
+        self.brightness = startupBrightness
+        self.keepMacAwakeWhileDisplaysSleep = saved.keepMacAwakeWhileDisplaysSleep
         self.pwmSafe = saved.pwmSafe
-        self.activePreset = saved.activePreset.flatMap(PresetID.init(rawValue:))
+        self.activePreset = startupBrightness == saved.brightness
+            ? saved.activePreset.flatMap(PresetID.init(rawValue:))
+            : nil
         self.presetOverrides = Dictionary(
             uniqueKeysWithValues: saved.presetOverrides.compactMap { key, value in
                 PresetID(rawValue: key).map { ($0, value) }
@@ -242,7 +251,8 @@ final class AppState: ObservableObject {
                 locale: locale,
                 updateChecksEnabled: updateChecksEnabled,
                 scheduleConfig: scheduleConfig,
-                ddcEnabled: ddcEnabled
+                ddcEnabled: ddcEnabled,
+                keepMacAwakeWhileDisplaysSleep: keepMacAwakeWhileDisplaysSleep
             )
         )
     }
