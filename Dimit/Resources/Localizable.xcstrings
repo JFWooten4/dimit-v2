@@ -2182,6 +2182,28 @@
         }
       }
     },
+    "schedule.peak_warmth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak color temperature"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Пиковая цветовая температура"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eng yuqori rang harorati"
+          }
+        }
+      }
+    },
     "schedule.ramp_minutes_value": {
       "localizations": {
         "en": {

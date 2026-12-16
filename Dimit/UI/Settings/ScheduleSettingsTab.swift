@@ -256,6 +256,17 @@ struct ScheduleSettingsTab: View {
                     appState.scheduleConfig.lowBrightness = min($0, appState.scheduleConfig.lowBrightness)
                 }
             ))
+            HStack {
+                Text("schedule.peak_warmth")
+                    .frame(width: 175, alignment: .leading)
+                Slider(value: $appState.scheduleConfig.peakWarmthK,
+                       in: Config.minWarmthK...Config.maxWarmthK, step: Config.warmthHotkeyStepK)
+                    .accessibilityLabel(Text("schedule.peak_warmth"))
+                Text(ValueFormatting.warmth(appState.scheduleConfig.peakWarmthK, locale: appState.effectiveLocale))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .frame(width: 62, alignment: .trailing)
+            }
             if (appState.scheduleConfig.timeBasis == .clock &&
                 ScheduleEngine.bellTimes(on: Date(), config: appState.scheduleConfig, calendar: .current) == nil) ||
                 (appState.scheduleConfig.timeBasis == .login &&

@@ -42,6 +42,7 @@ class UpdateTests(unittest.TestCase):
       ("SUFeedURL", "https://example.com/appcast.xml"),
       ("SUPublicEDKey", "obsolete"),
       ("SUEnableAutomaticChecks", False),
+      ("SUPublicDSAKeyFile", "legacy.pem"),
       ("NSAppTransportSecurity", {"NSAllowsArbitraryLoads": True}),
     ):
       with self.subTest(key=key), self.assertRaises(ValueError):
@@ -62,18 +63,25 @@ class UpdateTests(unittest.TestCase):
         check["check_metadata"](PROJECT, INFO, CONFIG, {**BUILT, key: value})
 
   def test_source_update_contract(self):
-    for revision in ("", "abc", None):
+    for revision in ("", "abc", None, REVISION):
       with self.subTest(revision=revision), self.assertRaises(ValueError):
         check["check_metadata"](PROJECT, {**INFO, "DimitSourceRevision": revision}, CONFIG)
-    for change in ("helper", "package", "dependency", "revision"):
+    for revision in (None, "HEAD", "a" * 39, "A" * 40):
+      with self.subTest(built_revision=revision), self.assertRaises(ValueError):
+        check["check_metadata"](PROJECT, INFO, CONFIG, {**BUILT, "DimitSourceRevision": revision})
+    for change in ("helper", "missing_helper", "package", "dependency", "revision", "invalid_revision"):
       project = copy.deepcopy(PROJECT)
       target = project["targets"]["Dimit"]
       if change == "helper":
         target["sources"][0]["buildPhase"] = "sources"
+      elif change == "missing_helper":
+        target["sources"] = []
       elif change == "package":
         project["packages"]["Sparkle"] = {"url": "https://github.com/sparkle-project/Sparkle"}
       elif change == "dependency":
         target["dependencies"].append({"package": "Sparkle"})
+      elif change == "invalid_revision":
+        target["settings"]["base"]["DIMIT_SOURCE_REVISION"] = "HEAD"
       else:
         del target["settings"]["base"]["DIMIT_SOURCE_REVISION"]
       with self.subTest(change=change), self.assertRaises(ValueError):
@@ -102,6 +110,22 @@ class UpdateTests(unittest.TestCase):
       helper.write_text("different")
       with self.assertRaises(ValueError):
         check["check_helper"](source, bundle)
+
+  def test_legacy_artifacts(self):
+    with tempfile.TemporaryDirectory() as directory:
+      root = Path(directory)
+      bundle = root / "Dimit.app"
+      appcast = root / "docs/appcast.xml"
+      framework = bundle / "Contents/Frameworks/Sparkle.framework"
+      check["check_legacy_artifacts"](root, bundle)
+      appcast.parent.mkdir(parents=True)
+      appcast.touch()
+      with self.assertRaises(ValueError):
+        check["check_legacy_artifacts"](root)
+      appcast.unlink()
+      framework.mkdir(parents=True)
+      with self.assertRaises(ValueError):
+        check["check_legacy_artifacts"](root, bundle)
 
   def test_landing(self):
     html = (f'<a class="cta" href="{check["RELEASES"]}/download/v0.6/Dimit-0.6.dmg">Download</a>'

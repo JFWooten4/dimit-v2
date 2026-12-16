@@ -60,6 +60,7 @@ struct ScheduleConfig: Codable, Equatable {
     var peakTime: TimeOfDay = TimeOfDay(hour: 13, minute: 0)
     var lowBrightness: Double = 0.4
     var peakBrightness: Double = 1.0
+    var peakWarmthK: Double = Config.maxWarmthK
     var timeBasis: ScheduleTimeBasis = .clock
     /// Relative offsets, measured from the session start rather than midnight.
     /// Separate from wall-clock fields so switching bases preserves both sets.
@@ -114,6 +115,8 @@ struct ScheduleConfig: Codable, Equatable {
         peakTime = try container.decodeIfPresent(TimeOfDay.self, forKey: .peakTime) ?? fallback.peakTime
         lowBrightness = try container.decodeIfPresent(Double.self, forKey: .lowBrightness) ?? fallback.lowBrightness
         peakBrightness = try container.decodeIfPresent(Double.self, forKey: .peakBrightness) ?? fallback.peakBrightness
+        peakWarmthK = (try container.decodeIfPresent(Double.self, forKey: .peakWarmthK) ?? fallback.peakWarmthK)
+            .clamped(to: Config.minWarmthK...Config.maxWarmthK)
         timeBasis = try container.decodeIfPresent(ScheduleTimeBasis.self, forKey: .timeBasis) ?? fallback.timeBasis
         loginPeakMinutes = try container.decodeIfPresent(Int.self, forKey: .loginPeakMinutes) ?? fallback.loginPeakMinutes
         loginEveningMinutes = try container.decodeIfPresent(Int.self, forKey: .loginEveningMinutes) ?? fallback.loginEveningMinutes
@@ -129,6 +132,7 @@ struct SchedulePhase: Equatable {
     let rampMinutes: Int
     var brightnessOverride: Double? = nil
     var smoothRamp: Bool = false
+    var warmthOverrideK: Double? = nil
 }
 
 /// A pure function over time, plus the small amount of state
@@ -155,7 +159,8 @@ enum ScheduleEngine {
             return [
                 SchedulePhase(preset: .day, start: times.wake,
                               rampMinutes: Int(times.peak.timeIntervalSince(times.wake) / 60),
-                              brightnessOverride: peak, smoothRamp: true),
+                              brightnessOverride: peak, smoothRamp: true,
+                              warmthOverrideK: config.peakWarmthK.clamped(to: Config.minWarmthK...Config.maxWarmthK)),
                 SchedulePhase(preset: .night, start: times.peak,
                               rampMinutes: Int(times.bed.timeIntervalSince(times.peak) / 60),
                               brightnessOverride: low, smoothRamp: true),
@@ -211,7 +216,8 @@ enum ScheduleEngine {
                 SchedulePhase(preset: .night, start: start.addingTimeInterval(-1),
                               rampMinutes: 0, brightnessOverride: low),
                 SchedulePhase(preset: .day, start: start,
-                              rampMinutes: peakMinutes, brightnessOverride: peak, smoothRamp: true),
+                              rampMinutes: peakMinutes, brightnessOverride: peak, smoothRamp: true,
+                              warmthOverrideK: config.peakWarmthK.clamped(to: Config.minWarmthK...Config.maxWarmthK)),
                 SchedulePhase(preset: .night, start: offset(peakMinutes),
                               rampMinutes: bedMinutes - peakMinutes,
                               brightnessOverride: low, smoothRamp: true),
@@ -338,7 +344,7 @@ enum ScheduleEngine {
     /// phase left `isOn` untouched at a permanent, unexplained 4000K tint.
     /// A schedule literally named "Sunset→Sunrise" that can never actually
     /// stop at sunrise defeats the one thing its name promises. Bell-curve
-    /// phases override brightness and keep dimming enabled even at the peak.
+    /// phases override brightness and peak warmth, keeping dimming enabled even at the peak.
     static func target(at now: Date, phases: [SchedulePhase], values: (PresetID) -> PresetValues) -> Resolution? {
         let sorted = phases.sorted { $0.start < $1.start }
         guard let activeIndex = sorted.lastIndex(where: { $0.start <= now }) else { return nil }
@@ -392,6 +398,7 @@ enum ScheduleEngine {
             ? PresetValues(warmthK: Config.maxWarmthK, brightness: Config.maxBrightness)
             : values(phase.preset)
         if let brightness = phase.brightnessOverride { result.brightness = brightness }
+        if let warmth = phase.warmthOverrideK { result.warmthK = warmth }
         return result
     }
 
