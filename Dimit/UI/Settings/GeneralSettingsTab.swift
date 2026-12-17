@@ -8,6 +8,7 @@ import SwiftUI
 /// to the other per-user preferences on this page.
 struct GeneralSettingsTab: View {
     @ObservedObject var appState: AppState
+    @ObservedObject var updateController: UpdateController
 
     // `SMAppService.mainApp.status` is the single source of truth (see
     // LaunchAtLogin.swift) — mirrored into local `@State` only because
@@ -34,6 +35,16 @@ struct GeneralSettingsTab: View {
                 Toggle(isOn: $appState.updateChecksEnabled) {
                     Text("settings.updates")
                 }
+
+                Button("menu.check_updates") {
+                    updateController.checkForUpdates()
+                }
+                .disabled(!updateController.canCheckForUpdates)
+
+                Button("settings.update_source") {
+                    updateController.changeUpdateSource()
+                }
+                .disabled(!updateController.canCheckForUpdates)
             }
 
             Section {

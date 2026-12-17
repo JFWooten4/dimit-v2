@@ -100,13 +100,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let restoreColours: () -> Void = { [weak coordinator] in
             coordinator?.restoreColours()
         }
+        let updateController = UpdateController(appState: appState)
         let settingsWindowController = SettingsWindowController(
             appState: appState,
+            updateController: updateController,
             displayManager: displayManager,
             pwmSafeCoordinator: pwmSafeCoordinator,
             restoreColours: restoreColours
         )
-        let updateController = UpdateController(appState: appState)
         let menuBarController = MenuBarController(
             appState: appState,
             pwmSafeCoordinator: pwmSafeCoordinator,

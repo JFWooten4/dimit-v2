@@ -7,6 +7,7 @@ import SwiftUI
 /// Schedule joined the window in C5.
 struct SettingsView: View {
     @ObservedObject var appState: AppState
+    @ObservedObject var updateController: UpdateController
     @ObservedObject var displayManager: DisplayManager
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
     let restoreColours: () -> Void
@@ -16,7 +17,7 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            GeneralSettingsTab(appState: appState)
+            GeneralSettingsTab(appState: appState, updateController: updateController)
                 .tabItem { Text("settings.tab.general") }
 
             ScheduleSettingsTab(appState: appState)

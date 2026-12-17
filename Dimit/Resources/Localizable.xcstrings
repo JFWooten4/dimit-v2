@@ -2998,6 +2998,72 @@
         }
       }
     },
+    "settings.update_source" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Update Source…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить источник обновлений…"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yangilanish manbasini o‘zgartirish…"
+          }
+        }
+      }
+    },
+    "settings.update_source_invalid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid update source"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неверный источник обновлений"
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yangilanish manbasi yaroqsiz"
+          }
+        }
+      }
+    },
+    "settings.update_source_help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select your trusted local Dimit V2 Git checkout."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите доверенную локальную копию репозитория Dimit V2."
+          }
+        },
+        "uz" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ishonchli mahalliy Dimit V2 Git nusxasini tanlang."
+          }
+        }
+      }
+    },
     "settings.updates": {
       "localizations": {
         "en": {

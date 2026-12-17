@@ -20,17 +20,20 @@ final class SettingsWindowController {
     private var window: NSWindow?
 
     private let appState: AppState
+    private let updateController: UpdateController
     private let displayManager: DisplayManager
     private let pwmSafeCoordinator: PWMSafeCoordinator
     private let restoreColours: () -> Void
 
     init(
         appState: AppState,
+        updateController: UpdateController,
         displayManager: DisplayManager,
         pwmSafeCoordinator: PWMSafeCoordinator,
         restoreColours: @escaping () -> Void
     ) {
         self.appState = appState
+        self.updateController = updateController
         self.displayManager = displayManager
         self.pwmSafeCoordinator = pwmSafeCoordinator
         self.restoreColours = restoreColours
@@ -51,6 +54,7 @@ final class SettingsWindowController {
         let hosting = NSHostingController(
             rootView: SettingsView(
                 appState: appState,
+                updateController: updateController,
                 displayManager: displayManager,
                 pwmSafeCoordinator: pwmSafeCoordinator,
                 restoreColours: restoreColours

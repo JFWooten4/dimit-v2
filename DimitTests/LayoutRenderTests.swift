@@ -61,6 +61,7 @@ final class LayoutRenderTests: XCTestCase {
             let state = freshState(locale: locale)
             let view = SettingsView(
                 appState: state,
+                updateController: UpdateController(appState: state),
                 displayManager: DisplayManager(),
                 pwmSafeCoordinator: PWMSafeCoordinator(backends: []),
                 restoreColours: {}
