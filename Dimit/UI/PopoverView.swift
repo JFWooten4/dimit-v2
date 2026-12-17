@@ -112,6 +112,7 @@ struct PopoverView: View {
             PopoverSlider(value: $appState.warmthK, range: Config.minWarmthK...Config.maxWarmthK,
                           label: appState.localized("main.warmth"), valueDescription: formattedWarmth,
                           step: Config.warmthHotkeyStepK)
+                .accessibilityLabel(Text(verbatim: appState.localized("main.warmth")))
                 .frame(maxWidth: .infinity)
                 .frame(height: 22)
         }
@@ -134,6 +135,7 @@ struct PopoverView: View {
                     commitDisplaySleep()
                 }
             }
+            .accessibilityLabel(Text(verbatim: appState.localized("main.brightness")))
             .frame(maxWidth: .infinity)
             .frame(height: 22)
             .help(Text("main.brightness.sleep_help"))
@@ -261,7 +263,7 @@ private struct PopoverSlider: NSViewRepresentable {
         slider.editingChanged = { [weak coordinator = context.coordinator] editing in
             coordinator?.parent.onEditingChanged(editing)
         }
-        slider.localizedAccessibilityLabel = label
+        slider.localizedAccessibilityName = label
         slider.setAccessibilityValueDescription(valueDescription)
     }
 
@@ -284,12 +286,13 @@ private struct PopoverSlider: NSViewRepresentable {
     final class TrackingSlider: NSSlider {
         var editingChanged: ((Bool) -> Void)?
         var increment: Double?
-        var localizedAccessibilityLabel: String?
+        var localizedAccessibilityName: String?
 
-        // NSSlider can derive its label from its cell instead of the setter.
-        // Return the current localized name directly on the native AX slider.
+        // AppKit's slider can derive its label from its cell instead of
+        // retaining a label set on the view. Return the localized name
+        // directly, including when SwiftUI hosts the control off-screen.
         override func accessibilityLabel() -> String? {
-            localizedAccessibilityLabel ?? super.accessibilityLabel()
+            localizedAccessibilityName ?? super.accessibilityLabel()
         }
 
         override func mouseDown(with event: NSEvent) {

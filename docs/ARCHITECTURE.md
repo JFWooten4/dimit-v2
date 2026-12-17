@@ -1,4 +1,4 @@
-# Dimit — Architecture
+# Dimit V2 — Architecture
 
 Companion to `CLAUDE.md` (product rules and API-level detail) and `docs/PLAN.md` (schedule). This file describes the app architecture and distribution pipeline. Change it before changing code.
 

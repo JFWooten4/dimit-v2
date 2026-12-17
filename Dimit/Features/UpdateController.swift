@@ -40,7 +40,7 @@ final class UpdateController {
         }
         guard manual else { return nil }
         let panel = NSOpenPanel()
-        panel.message = "Choose your trusted local Dimit Git checkout. Updates build and run code from its tracked branch."
+        panel.message = "Choose your trusted local Dimit V2 Git checkout. Updates build and run code from its tracked branch."
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
@@ -62,7 +62,7 @@ final class UpdateController {
         guard !busy, manual || state.updateChecksEnabled,
               let repo = repository(manual: manual) else { return }
         guard let helper = Bundle.main.url(forResource: "source-update", withExtension: "sh") else {
-            if manual { alert("Dimit update unavailable", "The bundled source updater is missing. Rebuild Dimit from the checkout.") }
+            if manual { alert("Dimit V2 update unavailable", "The bundled source updater is missing. Rebuild Dimit V2 from the checkout.") }
             return
         }
         busy = true
@@ -73,13 +73,13 @@ final class UpdateController {
             do {
                 let target = try await Self.run(helper, ["check", repo, installed])
                 guard !target.isEmpty else {
-                    if manual { alert("Dimit is up to date", "The installed source revision matches the tracked branch.") }
+                    if manual { alert("Dimit V2 is up to date", "The installed source revision matches the tracked branch.") }
                     return
                 }
                 guard manual || state.updateChecksEnabled else { return }
                 let dialog = NSAlert()
-                dialog.messageText = "Build and install Dimit update?"
-                dialog.informativeText = "Build commit " + String(target.prefix(12)) + " from your trusted checkout? Dimit will restart after the new build is ready."
+                dialog.messageText = "Build and install Dimit V2 update?"
+                dialog.informativeText = "Build commit " + String(target.prefix(12)) + " from your trusted checkout? Dimit V2 will restart after the new build is ready."
                 dialog.addButton(withTitle: "Update")
                 dialog.addButton(withTitle: "Cancel")
                 NSApp.activate(ignoringOtherApps: true)
@@ -94,7 +94,7 @@ final class UpdateController {
                 try installer.run()
                 NSApp.terminate(nil)
             } catch {
-                if manual { alert("Dimit update failed", "Check that the checkout is clean, tracks a remote branch, and has Xcode and XcodeGen installed. The current app has not been replaced.") }
+                if manual { alert("Dimit V2 update failed", "Check that the checkout is clean, tracks a remote branch, and has Xcode and XcodeGen installed. The current app has not been replaced.") }
             }
         }
     }

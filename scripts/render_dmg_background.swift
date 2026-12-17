@@ -58,13 +58,13 @@ func centeredText(_ text: String, y: CGFloat, font: NSFont, color: NSColor) {
 }
 
 centeredText(
-    "Install Dimit",
+    "Install Dimit V2",
     y: 328,
     font: .systemFont(ofSize: 29, weight: .semibold),
     color: NSColor(calibratedWhite: 0.965, alpha: 1)
 )
 centeredText(
-    "Drag Dimit into Applications",
+    "Drag Dimit V2 into Applications",
     y: 298,
     font: .systemFont(ofSize: 14, weight: .regular),
     color: NSColor(calibratedWhite: 0.73, alpha: 1)

@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dimit — warm and dim your Mac's screen</title>
-<meta name="description" content="Warm your Mac's screen down to pure red. Dim it below the keyboard's floor. Stop the backlight from flickering.">
-<meta property="og:title" content="Dimit">
-<meta property="og:description" content="Warm your Mac's screen down to pure red. Dim it below the keyboard's floor. Stop the backlight from flickering.">
+<title>Dimit V2 — warm and dim your Mac's screen</title>
+<meta name="description" content="Warm your Mac's screen down to pure red. Dim it below the display’s built-in minimum. Stop the backlight from flickering.">
+<meta property="og:title" content="Dimit V2">
+<meta property="og:description" content="Warm your Mac's screen down to pure red. Dim it below the display’s built-in minimum. Stop the backlight from flickering.">
 <meta property="og:url" content="https://jfwooten4.github.io/dimit/">
 <meta property="og:image" content="https://jfwooten4.github.io/dimit/images/social-preview.png">
+<meta property="og:image:alt" content="DiMiT, the original project by Azizullo Temirov. Warm and dim your Mac’s screen.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="images/icon.png">
 <!--
@@ -81,7 +82,7 @@
     <button data-l="ru" type="button">Русский</button>
   </nav>
   <section class="lang" id="en" lang="en" hidden>
-    <h1>Warm your Mac's screen down to pure red. Dim it below the keyboard's floor. Stop the backlight from flickering.</h1>
+    <h1>Dimit V2 — Warm your Mac's screen down to pure red. Dim it below the display’s built-in minimum. Stop the backlight from flickering.</h1>
     <p class="lead">A menu-bar app for macOS. Two sliders, three presets, one button. No account, no tracking, no subscription.</p>
     <p class="cta-row">
       <a class="cta" href="https://github.com/JFWooten4/dimit/releases/download/v0.6/Dimit-0.6.dmg">Download for Mac</a>
@@ -89,11 +90,11 @@
     </p>
     <div class="firstrun"><p>Not notarised by Apple yet. Drag <b>Dimit</b> to <b>Applications</b>, then run this once in Terminal:</p><div class="cmd"><code>xattr -dr com.apple.quarantine /Applications/Dimit.app</code><button type="button" class="copy" data-copied="Copied">Copy</button></div></div>
     <div class="shots">
-      <img src="images/popover-off.png" alt="Dimit off" loading="lazy" onerror="this.remove()">
-      <img src="images/popover-on.png" alt="Dimit on at 2700K" loading="lazy" onerror="this.remove()">
+      <img src="images/popover-off.png" alt="Original Dimit with the filter off" loading="lazy" onerror="this.remove()">
+      <img src="images/popover-on.png" alt="Original Dimit with the filter on at 2700K" loading="lazy" onerror="this.remove()">
     </div>
     <div class="feats">
-      <div class="f"><h3>Warmth, all the way to 0K</h3><p>Night Shift stops around 2500K and f.lux around 1900K. Dimit goes to a pure red \"0K\" — a name, not a physical temperature — by rewriting the display's color tables, so the tint is applied by the graphics hardware itself.</p></div>
+      <div class="f"><h3>Warmth, all the way to 0K</h3><p>Night Shift stops around 2500K and f.lux around 1900K. Dimit V2 goes to a pure red \"0K\" — a name, not a physical temperature — by rewriting the display's color tables, so the tint is applied by the graphics hardware itself.</p></div>
       <div class="f"><h3>Dimmer than the keys allow</h3><p>One slider dims every connected display. Release it at 0% to put the displays to sleep immediately, with an option to keep your Mac awake.</p></div>
       <div class="f"><h3>PWM-Safe mode</h3><p>Many LED backlights dim by switching on and off very fast (PWM), which some people notice as flicker or strain. PWM-Safe keeps the backlight at 100% and does all dimming in software instead, so the backlight never pulses.</p></div>
       <div class="f"><h3>Screenshots stay normal</h3><p>Because the tint lives in the display's color tables, screenshots, screen recordings and screen shares show the real colors at any brightness. Verified with screenshots, QuickTime and Zoom.</p></div>
@@ -109,11 +110,11 @@
     <p class="note">If colors don’t change on <b>macOS 26</b>, turn off automatic brightness in System Settings → Displays — an Apple bug (FB22273730) affects some Macs. Dimming and PWM-Safe work regardless.</p>
     <p class="foot">Free and open source (AGPL-3.0).
       <a href="https://github.com/JFWooten4/dimit">View source on GitHub</a> ·
-      <a href="https://buymeacoffee.com/azakapro">Buy me a coffee</a>
+      <a href="https://github.com/azakapro/dimit">Original Dimit by Azizullo Temirov</a>
     </p>
   </section>
   <section class="lang" id="uz" lang="uz" hidden>
-    <h1>Mac ekranini to‘liq qizil ranggacha iliqlashtiring. Klaviatura chegarasidan ham pastroq xiralashtiring. Orqa yoritish miltillashini to‘xtating.</h1>
+    <h1>Dimit V2 — Mac ekranini to‘liq qizil ranggacha iliqlashtiring. Klaviatura chegarasidan ham pastroq xiralashtiring. Orqa yoritish miltillashini to‘xtating.</h1>
     <p class="lead">macOS uchun menyu paneli ilovasi. Ikki slayder, uch rejim, bitta tugma. Akkaunt yo‘q, kuzatuv yo‘q, obuna yo‘q.</p>
     <p class="cta-row">
       <a class="cta" href="https://github.com/JFWooten4/dimit/releases/download/v0.6/Dimit-0.6.dmg">Mac uchun yuklab olish</a>
@@ -121,11 +122,11 @@
     </p>
     <div class="firstrun"><p>Hali Apple tomonidan notarizatsiya qilinmagan. <b>Dimit</b> ni <b>Applications</b> ga sudrang, so‘ng Terminalda bir marta bajaring:</p><div class="cmd"><code>xattr -dr com.apple.quarantine /Applications/Dimit.app</code><button type="button" class="copy" data-copied="Nusxalandi">Nusxalash</button></div></div>
     <div class="shots">
-      <img src="images/popover-off.png" alt="Dimit off" loading="lazy" onerror="this.remove()">
-      <img src="images/popover-on.png" alt="Dimit on at 2700K" loading="lazy" onerror="this.remove()">
+      <img src="images/popover-off.png" alt="Original Dimit with the filter off" loading="lazy" onerror="this.remove()">
+      <img src="images/popover-on.png" alt="Original Dimit with the filter on at 2700K" loading="lazy" onerror="this.remove()">
     </div>
     <div class="feats">
-      <div class="f"><h3>Iliqlik — 0K gacha</h3><p>Night Shift taxminan 2500K da, f.lux esa 1900K da to‘xtaydi. Dimit displeyning rang jadvallarini qayta yozib, to‘liq qizil «0K» gacha boradi (bu nom, fizik harorat emas) — rang o‘zgarishini grafika uskunasining o‘zi bajaradi.</p></div>
+      <div class="f"><h3>Iliqlik — 0K gacha</h3><p>Night Shift taxminan 2500K da, f.lux esa 1900K da to‘xtaydi. Dimit V2 displeyning rang jadvallarini qayta yozib, to‘liq qizil «0K» gacha boradi (bu nom, fizik harorat emas) — rang o‘zgarishini grafika uskunasining o‘zi bajaradi.</p></div>
       <div class="f"><h3>Tugmalar ruxsat berganidan ham xiraroq</h3><p>Bitta slayder barcha ulangan displeylar yorqinligini pasaytiradi. Uni 0% da qo‘yib yuborsangiz, displeylar darhol uyqu rejimiga o‘tadi. Mac ishlashda davom etishi uchun maxsus parametrni yoqishingiz mumkin.</p></div>
       <div class="f"><h3>PWM-xavfsiz rejim</h3><p>Ko‘p LED orqa yoritishlar juda tez yonib-o‘chish (PWM) orqali xiralashadi; ba’zilar buni miltillash yoki charchoq sifatida sezadi. PWM-xavfsiz rejim orqa yoritishni 100% da ushlab, xiralashtirishni dasturiy bajaradi — orqa yoritish umuman pulslamaydi.</p></div>
       <div class="f"><h3>Skrinshotlar oddiy qoladi</h3><p>Rang displeyning rang jadvallarida bo‘lgani uchun, istalgan yorqinlikda skrinshotlar, ekran yozuvlari va ekran ulashishlari haqiqiy ranglarni ko‘rsatadi. Skrinshot, QuickTime va Zoom bilan tekshirilgan.</p></div>
@@ -141,11 +142,11 @@
     <p class="note"><b>macOS 26</b> da ranglar o‘zgarmasa, Tizim sozlamalari → Displeylar bo‘limida avtomatik yorqinlikni o‘chiring — Apple xatosi (FB22273730) ba’zi Mac’larga ta’sir qiladi. Xiralashtirish va PWM-xavfsiz rejim baribir ishlaydi.</p>
     <p class="foot">Bepul va ochiq kodli (AGPL-3.0).
       <a href="https://github.com/JFWooten4/dimit">GitHub’da manba kodi</a> ·
-      <a href="https://buymeacoffee.com/azakapro">Menga qahva oling</a>
+      <a href="https://github.com/azakapro/dimit">Asl Dimit — Azizullo Temirov</a>
     </p>
   </section>
   <section class="lang" id="ru" lang="ru" hidden>
-    <h1>Сделайте экран Mac тёплым вплоть до чистого красного. Затемните ниже предела клавиш. Остановите мерцание подсветки.</h1>
+    <h1>Dimit V2 — Сделайте экран Mac тёплым вплоть до чистого красного. Затемните ниже предела клавиш. Остановите мерцание подсветки.</h1>
     <p class="lead">Приложение для строки меню macOS. Два ползунка, три режима, одна кнопка. Без аккаунта, без слежки, без подписки.</p>
     <p class="cta-row">
       <a class="cta" href="https://github.com/JFWooten4/dimit/releases/download/v0.6/Dimit-0.6.dmg">Скачать для Mac</a>
@@ -153,11 +154,11 @@
     </p>
     <div class="firstrun"><p>Пока не нотаризовано Apple. Перетащите <b>Dimit</b> в <b>Applications</b>, затем один раз выполните в Терминале:</p><div class="cmd"><code>xattr -dr com.apple.quarantine /Applications/Dimit.app</code><button type="button" class="copy" data-copied="Скопировано">Копировать</button></div></div>
     <div class="shots">
-      <img src="images/popover-off.png" alt="Dimit off" loading="lazy" onerror="this.remove()">
-      <img src="images/popover-on.png" alt="Dimit on at 2700K" loading="lazy" onerror="this.remove()">
+      <img src="images/popover-off.png" alt="Original Dimit with the filter off" loading="lazy" onerror="this.remove()">
+      <img src="images/popover-on.png" alt="Original Dimit with the filter on at 2700K" loading="lazy" onerror="this.remove()">
     </div>
     <div class="feats">
-      <div class="f"><h3>Теплота — до 0K</h3><p>Night Shift останавливается около 2500K, f.lux — около 1900K. Dimit доходит до чистого красного «0K» (это название, а не физическая температура), переписывая цветовые таблицы дисплея, так что оттенок накладывает сама графическая система.</p></div>
+      <div class="f"><h3>Теплота — до 0K</h3><p>Night Shift останавливается около 2500K, f.lux — около 1900K. Dimit V2 доходит до чистого красного «0K» (это название, а не физическая температура), переписывая цветовые таблицы дисплея, так что оттенок накладывает сама графическая система.</p></div>
       <div class="f"><h3>Темнее, чем позволяют клавиши</h3><p>Один ползунок снижает яркость всех подключённых дисплеев. Отпустите его на 0%, чтобы сразу перевести дисплеи в режим сна. При желании Mac может продолжать работать.</p></div>
       <div class="f"><h3>Режим без мерцания (PWM)</h3><p>Многие LED-подсветки затемняются, очень быстро включаясь и выключаясь (ШИМ, PWM); некоторые воспринимают это как мерцание или напряжение. Режим без мерцания держит подсветку на 100% и затемняет программно — подсветка не пульсирует.</p></div>
       <div class="f"><h3>Скриншоты остаются обычными</h3><p>Оттенок живёт в цветовых таблицах дисплея, поэтому скриншоты, записи экрана и демонстрация экрана показывают настоящие цвета при любой яркости. Проверено скриншотами, QuickTime и Zoom.</p></div>
@@ -173,7 +174,7 @@
     <p class="note">Если на <b>macOS 26</b> цвета не меняются, отключите автояркость в Системных настройках → Дисплеи — ошибка Apple (FB22273730) затрагивает некоторые Mac. Затемнение и режим без мерцания работают в любом случае.</p>
     <p class="foot">Бесплатно и с открытым кодом (AGPL-3.0).
       <a href="https://github.com/JFWooten4/dimit">Исходный код на GitHub</a> ·
-      <a href="https://buymeacoffee.com/azakapro">Купить мне кофе</a>
+      <a href="https://github.com/azakapro/dimit">Оригинальный Dimit Азизулло Темирова</a>
     </p>
   </section>
 </div>

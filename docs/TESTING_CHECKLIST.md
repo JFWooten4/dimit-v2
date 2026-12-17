@@ -1,10 +1,10 @@
-# Dimit beta — tester checklist
+# Dimit V2 beta — tester checklist
 
 Thank you for trying it. This takes 15–20 minutes. Please do the steps in order and send the report at the bottom even if everything worked — "all fine on my Mac" is a result too.
 
 ## Install
 
-1. Download the DMG from [GitHub Releases](https://github.com/azakapro/dimit/releases), open it, and drag **Dimit** to **Applications**.
+1. Download the DMG from [GitHub Releases](https://github.com/JFWooten4/dimit/releases), open it, and drag **Dimit** to **Applications**.
 2. This beta is not yet notarized, so macOS will refuse to open it. Open **Terminal** (⌘Space, type Terminal) and paste:
    `xattr -dr com.apple.quarantine /Applications/Dimit.app`
    then open Dimit normally. (The other route — System Settings → Privacy & Security → *Open Anyway* — also works but asks for your password. The old right-click → Open trick no longer works on recent macOS.)
@@ -42,7 +42,7 @@ Tick each one; write a sentence if anything was different.
 
 ## Report
 
-Copy, fill in, and open a [GitHub issue](https://github.com/azakapro/dimit/issues/new?template=bug_report.md):
+Copy, fill in, and open a [GitHub issue](https://github.com/JFWooten4/dimit-v2/issues/new?template=bug_report.md):
 
 ```
 Mac model:            (e.g. MacBook Air M2, 2022)

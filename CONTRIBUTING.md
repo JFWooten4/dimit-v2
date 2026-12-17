@@ -1,4 +1,4 @@
-# Contributing to Dimit
+# Contributing to Dimit V2
 
 Hardware testing and a fluent review of the Uzbek (Latin) and Russian strings
 are especially useful contributions. See [the tester checklist](docs/TESTING_CHECKLIST.md)
