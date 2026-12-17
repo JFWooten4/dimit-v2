@@ -236,7 +236,8 @@ final class LayoutRenderTests: XCTestCase {
                 XCTAssertEqual(sliders.count, 2, "\(locale): both sliders must be discoverable")
                 for label in labels.prefix(2) {
                     XCTAssertTrue(sliders.contains { hasName($0, label) },
-                                  "\(locale): missing accessible slider \(label)")
+                                  "\(locale): missing accessible slider \(label); " +
+                                  sliderAccessibilitySummary(sliders))
                 }
                 XCTAssertTrue(nodes.contains {
                     accessibilityRole($0) == NSAccessibility.Role.button.rawValue && hasName($0, labels[2])
@@ -286,6 +287,14 @@ final class LayoutRenderTests: XCTestCase {
 
     private func accessibilityRole(_ node: NSObject) -> String? {
         accessibilityValue(node, selector: "accessibilityRole", attribute: "AXRole") as? String
+    }
+
+    private func sliderAccessibilitySummary(_ nodes: [NSObject]) -> String {
+        nodes.map { node in
+            let label = accessibilityValue(node, selector: "accessibilityLabel", attribute: "AXDescription")
+            let title = accessibilityValue(node, selector: "accessibilityTitle", attribute: "AXTitle")
+            return "\(type(of: node)): label=\(String(describing: label)) title=\(String(describing: title))"
+        }.joined(separator: ", ")
     }
 
     private func hasName(_ node: NSObject, _ name: String) -> Bool {

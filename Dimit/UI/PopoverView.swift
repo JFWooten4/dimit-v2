@@ -114,7 +114,6 @@ struct PopoverView: View {
                           step: Config.warmthHotkeyStepK)
                 .frame(maxWidth: .infinity)
                 .frame(height: 22)
-                .accessibilityLabel(Text(verbatim: appState.localized("main.warmth")))
         }
     }
 
@@ -137,7 +136,6 @@ struct PopoverView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 22)
-            .accessibilityLabel(Text(verbatim: appState.localized("main.brightness")))
             .help(Text("main.brightness.sleep_help"))
 
             Toggle("main.brightness.keep_mac_awake", isOn: $appState.keepMacAwakeWhileDisplaysSleep)
@@ -251,6 +249,7 @@ private struct PopoverSlider: NSViewRepresentable {
         slider.target = context.coordinator
         slider.action = #selector(Coordinator.changed(_:))
         slider.isContinuous = true
+        slider.applyAccessibility(name: label, valueDescription: valueDescription)
         return slider
     }
 
@@ -263,9 +262,7 @@ private struct PopoverSlider: NSViewRepresentable {
         slider.editingChanged = { [weak coordinator = context.coordinator] editing in
             coordinator?.parent.onEditingChanged(editing)
         }
-        slider.localizedAccessibilityLabel = label
-        slider.setAccessibilityLabel(label)
-        slider.setAccessibilityValueDescription(valueDescription)
+        slider.applyAccessibility(name: label, valueDescription: valueDescription)
     }
 
     final class Coordinator: NSObject {
@@ -287,12 +284,25 @@ private struct PopoverSlider: NSViewRepresentable {
     final class TrackingSlider: NSSlider {
         var editingChanged: ((Bool) -> Void)?
         var increment: Double?
-        var localizedAccessibilityLabel: String?
+        private var localizedAccessibilityLabel: String?
+
+        func applyAccessibility(name: String, valueDescription: String) {
+            localizedAccessibilityLabel = name
+            setAccessibilityLabel(name)
+            setAccessibilityTitle(name)
+            setAccessibilityValueDescription(valueDescription)
+        }
 
         // NSSlider can derive its label from its cell instead of the setter.
         // Return the current localized name directly on the native AX slider.
         override func accessibilityLabel() -> String? {
             localizedAccessibilityLabel ?? super.accessibilityLabel()
+        }
+
+        // NSSlider may also expose its name as AXTitle on the AppKit
+        // accessibility element vended through SwiftUI's hosting view.
+        override func accessibilityTitle() -> String? {
+            localizedAccessibilityLabel ?? super.accessibilityTitle()
         }
 
         override func mouseDown(with event: NSEvent) {
