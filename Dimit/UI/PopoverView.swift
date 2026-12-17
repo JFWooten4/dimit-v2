@@ -246,6 +246,7 @@ private struct PopoverSlider: NSViewRepresentable {
 
     func makeNSView(context: Context) -> TrackingSlider {
         let slider = TrackingSlider(frame: .zero)
+        slider.cell = LabeledSliderCell()
         slider.target = context.coordinator
         slider.action = #selector(Coordinator.changed(_:))
         slider.isContinuous = true
@@ -281,6 +282,19 @@ private struct PopoverSlider: NSViewRepresentable {
         }
     }
 
+    // SwiftUI can expose the native slider cell itself as the AX element.
+    private final class LabeledSliderCell: NSSliderCell {
+        var localizedName: String?
+
+        override func accessibilityLabel() -> String? {
+            localizedName ?? super.accessibilityLabel()
+        }
+
+        override func accessibilityTitle() -> String? {
+            localizedName ?? super.accessibilityTitle()
+        }
+    }
+
     final class TrackingSlider: NSSlider {
         var editingChanged: ((Bool) -> Void)?
         var increment: Double?
@@ -288,6 +302,7 @@ private struct PopoverSlider: NSViewRepresentable {
 
         func applyAccessibility(name: String, valueDescription: String) {
             localizedAccessibilityLabel = name
+            (cell as? LabeledSliderCell)?.localizedName = name
             setAccessibilityLabel(name)
             setAccessibilityTitle(name)
             setAccessibilityValueDescription(valueDescription)
