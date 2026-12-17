@@ -130,7 +130,7 @@ def validate_metadata(project, info, bundle=None):
           and str(project["settings"]["base"]["MACOSX_DEPLOYMENT_TARGET"]) == deployment,
           "inconsistent deployment targets")
   expected = {
-    "CFBundleName": "Dimit", "CFBundleDisplayName": "Dimit",
+    "CFBundleName": "Dimit", "CFBundleDisplayName": "Dimit V2",
     "CFBundlePackageType": "APPL", "LSUIElement": True,
     "LSMinimumSystemVersion": deployment, "NSPrincipalClass": "NSApplication",
     "CFBundleDevelopmentRegion": "en",

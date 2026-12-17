@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Dimit</string>
+	<string>Dimit V2</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -26,7 +26,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 Dimit</string>
+	<string>© 2026 Azizullo Temirov</string>
 	<!-- No sandbox, no special entitlements: CLAUDE.md §1.5 forbids Accessibility/
 	     Screen Recording/admin. We are not an App Store app. -->
 	<key>NSPrincipalClass</key>
@@ -38,9 +38,9 @@
 	     text here, uz/ru in Resources/{uz,ru}.lproj/InfoPlist.strings — Info.plist
 	     values aren't part of the String Catalog mechanism. -->
 	<key>NSLocationUsageDescription</key>
-	<string>Dimit uses your location only to compute today's sunrise and sunset time for the Sunset→Sunrise schedule. Nothing is sent anywhere.</string>
+	<string>Dimit V2 uses your location only to compute today's sunrise and sunset time for the Sunset→Sunrise schedule. Nothing is sent anywhere.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Dimit uses your location only to compute today's sunrise and sunset time for the Sunset→Sunrise schedule. Nothing is sent anywhere.</string>
+	<string>Dimit V2 uses your location only to compute today's sunrise and sunset time for the Sunset→Sunrise schedule. Nothing is sent anywhere.</string>
 	<key>DimitSourceRevision</key>
 	<string>$(DIMIT_SOURCE_REVISION)</string>
 	<key>CFBundleLocalizations</key>

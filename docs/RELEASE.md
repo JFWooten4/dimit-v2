@@ -1,4 +1,4 @@
-# Releasing Dimit
+# Releasing Dimit V2
 
 This modified fork is free and open source under AGPL-3.0; the original upstream Dimit is MIT-licensed.
 

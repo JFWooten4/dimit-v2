@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // real to call.
         onboardingWindowController.showIfNeeded()
 
-        Log.app.info("Dimit launched, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?", privacy: .public)")
+        Log.app.info("\(Config.productName, privacy: .public) launched, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?", privacy: .public)")
     }
 
     func applicationWillTerminate(_ notification: Notification) {

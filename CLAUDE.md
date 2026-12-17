@@ -1,10 +1,10 @@
-# CLAUDE.md — Dimit: blue-light + PWM-flicker utility for macOS, then Windows
+# CLAUDE.md — Dimit V2: blue-light + PWM-flicker utility for macOS, then Windows
 
 > **Build order is MVP-first (decided 2026-09-09).** Work goes in cycles C0…C7 defined in `docs/PLAN.md` §2, one PR each. C0–C6 have shipped (v0.1–v0.4): the display engine, PWM-Safe, presets, three languages, settings, scheduling, experimental DDC and release tooling. **C7 is free, open-source distribution through GitHub Releases and opt-in updates.** Every cycle starts with the prompt at the top of `docs/PLAN.md` §2, and every PR must satisfy `docs/PLAN.md` §3 and `.github/pull_request_template.md`.
 >
 > **Upstream distribution decided 2026-09-10:** Original Dimit is **free and open source under the MIT license**, copyright **2026 Azizullo Temirov**. This modified fork is distributed under AGPL-3.0 (`LICENSE`), preserving the original MIT grant (`LICENSE-base`) and third-party notices (`Licenses/NOTICE.md`). Downloads come from [GitHub Releases](https://github.com/JFWooten4/dimit/releases), linked from the trilingual landing page at `https://jfwooten4.github.io/dimit/` (`docs/index.html`). The Git source updater replaces the former feed. §4 below and `docs/ARCHITECTURE.md` §4 define distribution and the network policy.
 >
-> **Project identity:** product name **Dimit**, bundle ID `app.dimit.mac`, author **Azizullo Temirov**.
+> **Project identity:** display name **Dimit V2**, existing executable and bundle filename `Dimit` / `Dimit.app` retained for source-update compatibility, bundle ID `app.dimit.mac`, author **Azizullo Temirov**.
 >
 > **Dev machine facts** (2026-09-08): MacBook Pro 16" M1 Pro (built-in XDR), macOS **27.0 beta** (26A5416b), no Xcode installed yet, one external monitor available at home, auto-brightness ON. There is no macOS 13–26 machine; older-OS QA comes from beta testers or a macOS 26 install on an external SSD. **Run `swift scripts/gamma_spike.swift` before writing any display code** (see §3.3 and M0).
 
@@ -32,7 +32,7 @@ Build a native macOS menu-bar app that (1) warms the screen from 6500K down to a
 ## 2. Stack and repo layout
 
 - **Language/UI:** Swift 5.10+, AppKit for the menu-bar item + `NSPopover`, SwiftUI for the popover content and Settings window. Minimum **macOS 13 Ventura**. Universal binary (arm64 + x86_64).
-- **Identity:** product name `Dimit`, bundle ID `app.dimit.mac`, both as constants in `Config.swift` (`PRODUCT_NAME`, `PRODUCT_BUNDLE_ID`). Menu-bar name "Dimit".
+- **Identity:** display name `Dimit V2`, executable `Dimit`, bundle ID `app.dimit.mac`, both as constants in `Config.swift` (`PRODUCT_NAME`, `PRODUCT_BUNDLE_ID`). Menu-bar name "Dimit V2".
 - **Build:** Xcode 26 or newer (whatever runs on the dev machine's macOS 27 beta; download from developer.apple.com, not the App Store). Swift 6 toolchain with **Swift 5 language mode** to avoid strict-concurrency churn in AppKit code. Swift Package Manager only (no CocoaPods). Dependencies allowed: `sindresorhus/KeyboardShortcuts` (global hotkey), `sindresorhus/LaunchAtLogin-Modern` or `SMAppService` directly. Nothing else without asking.
 - **No application server.** GitHub Releases can host optional release artifacts; updates use the local Git checkout; no backend, database or authentication service (§4).
 - **Product page:** `docs/index.html`, one self-contained trilingual page served by GitHub Pages at `https://jfwooten4.github.io/dimit/` — no framework, no build step, no dependency. It is the link to share; the README is the page for developers. Release artifacts live in GitHub Releases (`docs/ARCHITECTURE.md` §4).
@@ -135,7 +135,7 @@ Updates use the trusted local Git checkout and require confirmation before build
 
 ### 4.4 Support
 
-Bug reports use GitHub Issues. The README carries exactly one optional support link, [Buy Me a Coffee](https://buymeacoffee.com/azakapro). Never ship a placeholder URL on a public repo — verify any link resolves before committing it. Support buys no features. Do not add this link or any support-payment UI to the app.
+Bug reports use GitHub Issues. Do not add donation links or support-payment UI to the app.
 
 ## 5. Localization (EN / UZ / RU)
 
@@ -148,7 +148,7 @@ Bug reports use GitHub Issues. The README carries exactly one optional support l
 
 | key | en | uz | ru |
 |---|---|---|---|
-| app.name | Dimit | Dimit | Dimit |
+| app.name | Dimit V2 | Dimit V2 | Dimit V2 |
 | main.on | ON | YOQISH | ВКЛ |
 | main.off | OFF | O'CHIRISH | ВЫКЛ |
 | main.warmth | Warmth | Iliqlik | Теплота |
@@ -188,7 +188,7 @@ Bug reports use GitHub Issues. The README carries exactly one optional support l
 | menu.settings | Settings… | Sozlamalar… | Настройки… |
 | menu.restore_colours *(added C2)* | Restore Colors | Restore Colors — TODO(i18n), needs a real uz translation | Restore Colors — TODO(i18n), needs a real ru translation |
 | onboarding.2.body *(added C4)* | Screenshots, recordings and calls keep their normal colors. | TODO(i18n) | TODO(i18n) |
-| onboarding.3.body *(added C4, rewritten 2026-09-09)* | No account, no analytics, no tracking. Dimit connects to the internet only if you turn on update checks. | TODO(i18n) | TODO(i18n) |
+| onboarding.3.body *(added C4, rewritten 2026-09-09)* | No account, no analytics, no tracking. Dimit V2 connects to the internet only if you turn on update checks. | TODO(i18n) | TODO(i18n) |
 | onboarding.next *(added C4)* | Next | TODO(i18n) | TODO(i18n) |
 | onboarding.get_started *(added C4)* | Get Started | TODO(i18n) | TODO(i18n) |
 | settings.tab.general / .displays / .advanced *(added C4)* | General / Displays / Advanced | TODO(i18n) | TODO(i18n) |
@@ -202,7 +202,7 @@ Bug reports use GitHub Issues. The README carries exactly one optional support l
 | settings.language_system / _en / _uz / _ru *(added C4)* | System / English / Uzbek / Russian | TODO(i18n) | TODO(i18n) |
 | settings.launch_at_login_error *(added C4)* | Couldn't change the login item: %@ | TODO(i18n) | TODO(i18n) |
 | hotkey.section_title *(added C4)* | Global Shortcuts | TODO(i18n) | TODO(i18n) |
-| hotkey.toggle / .cycle_presets / .warmth_up / .warmth_down / .brightness_up / .brightness_down *(added C4)* | Toggle Dimit / Cycle Presets / Warmth Up / Warmth Down / Brightness Up / Brightness Down | TODO(i18n) | TODO(i18n) |
+| hotkey.toggle / .cycle_presets / .warmth_up / .warmth_down / .brightness_up / .brightness_down *(added C4)* | Toggle Dimit V2 / Cycle Presets / Warmth Up / Warmth Down / Brightness Up / Brightness Down | TODO(i18n) | TODO(i18n) |
 | schedule.mode_title *(added C5)* | Mode | TODO(i18n) | TODO(i18n) |
 | schedule.use_location *(added C5)* | Use my location | TODO(i18n) | TODO(i18n) |
 | schedule.location_none / .location_using_city / .location_using_coordinates *(added C5)* | No location set / Using: %@ / Using manual coordinates | TODO(i18n) | TODO(i18n) |
