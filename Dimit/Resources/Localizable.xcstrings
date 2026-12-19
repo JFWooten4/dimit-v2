@@ -1,6 +1,402 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "backlight.native": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native backlight"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встроенное управление подсветкой"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mahalliy yoritgich boshqaruvi"
+          }
+        }
+      }
+    },
+    "backlight.ddc_standby": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DDC/CI standby"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим ожидания DDC/CI"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DDC/CI kutish rejimi"
+          }
+        }
+      }
+    },
+    "backlight.confirm_native_help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm only if you independently verified that native brightness at zero fully extinguishes this panel, keeps it connected, and stays off until brightness is restored."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите, если вы отдельно проверили, что нулевая аппаратная яркость полностью выключает экран без отключения и он остаётся выключенным до восстановления яркости."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nol apparat yorqinligi panelni to‘liq o‘chirishi, ulanishni saqlashi va yorqinlik tiklanguncha panel o‘chiq qolishini mustaqil tekshirgan bo‘lsangiz, tasdiqlang."
+          }
+        }
+      }
+    },
+    "backlight.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backlight off, mouse to wake"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсветка выкл., пробуждение мышью"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yoritgich o‘chiq, sichqoncha uyg‘otadi"
+          }
+        }
+      }
+    },
+    "backlight.zero_help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release at 0% to turn off confirmed displays. Move the pointer to restore them."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отпустите ползунок на 0%, чтобы выключить подтверждённые дисплеи. Для восстановления переместите указатель."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasdiqlangan displeylarni o‘chirish uchun slayderni 0% da qo‘yib yuboring. Tiklash uchun kursorni siljiting."
+          }
+        }
+      }
+    },
+    "backlight.qualification_help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At 0%, Dimit uses hardware control on confirmed displays. Confirmation applies to the current connection."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При 0% Dimit управляет подтверждёнными дисплеями аппаратно. Подтверждение действует для текущего подключения."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0% da Dimit tasdiqlangan displeylarni apparat orqali boshqaradi. Tasdiq joriy ulanish uchun amal qiladi."
+          }
+        }
+      }
+    },
+    "backlight.confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm compatibility…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердить совместимость…"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mosligini tasdiqlash…"
+          }
+        }
+      }
+    },
+    "backlight.clear_confirmation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear confirmation"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить подтверждение"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasdiqni bekor qilish"
+          }
+        }
+      }
+    },
+    "backlight.confirm_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is this connection verified?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это подключение проверено?"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ulanish tekshirilganmi?"
+          }
+        }
+      }
+    },
+    "backlight.confirm_button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I verified this connection"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Я проверил это подключение"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ulanishni tekshirdim"
+          }
+        }
+      }
+    },
+    "backlight.confirm_help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm only if you independently verified that hardware control turns the panel fully off, the desktop stays connected, and hardware control restores the panel. For DDC/CI this means standby and power on."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подтвердите, если вы отдельно проверили, что аппаратное управление полностью выключает экран, сохраняет подключение к рабочему столу и включает экран снова. Для DDC/CI это режим ожидания и включение."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparat boshqaruvi panelni to‘liq o‘chirishi, ish stoli ulanishi saqlanishi va panel qayta yonishini mustaqil tekshirgan bo‘lsangiz, tasdiqlang. DDC/CI uchun bu kutish rejimi va qayta yoqishdir."
+          }
+        }
+      }
+    },
+    "backlight.unsupported_label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не поддерживается"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qo‘llab-quvvatlanmaydi"
+          }
+        }
+      }
+    },
+    "backlight.unsupported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backlight control unavailable for %@. Check Settings → Displays."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление подсветкой недоступно для %@. Проверьте «Настройки → Дисплеи»."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ uchun yoritgichni boshqarib bo‘lmaydi. Sozlamalar → Displeylar bo‘limini tekshiring."
+          }
+        }
+      }
+    },
+    "backlight.unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start hardware backlight control."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось запустить аппаратное управление подсветкой."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yoritgichning apparat boshqaruvini ishga tushirib bo‘lmadi."
+          }
+        }
+      }
+    },
+    "backlight.focus_unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not return keyboard focus to the previous app."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось вернуть фокус предыдущему приложению."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klaviatura fokusini oldingi ilovaga qaytarib bo‘lmadi."
+          }
+        }
+      }
+    },
+    "backlight.pending": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not restore %@. Reconnect the display or use its physical controls."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось восстановить %@. Подключите дисплей заново или используйте его кнопки."
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tiklanmadi. Displeyni qayta ulang yoki uning tugmalaridan foydalaning."
+          }
+        }
+      }
+    },
+    "backlight.pending_status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displays awaiting restore"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дисплеи, ожидающие восстановления"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiklanishi kutilayotgan displeylar"
+          }
+        }
+      }
+    },
+    "backlight.retry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry restore"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить восстановление"
+          }
+        },
+        "uz": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiklashni qayta urinish"
+          }
+        }
+      }
+    },
     "": {},
     "%@ %@": {
       "comment": "A label that combines the The argument is the string “settings.preset_reset”.",

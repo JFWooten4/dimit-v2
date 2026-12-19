@@ -40,7 +40,7 @@ jobs:
               "State": "AppStateTests PersistenceTests PresetStoreTests StatePersistenceRegressionTests",
               "Schedule": "LoginSessionClockTests ScheduleCoordinatorTests ScheduleEngineTests ScheduleTimezoneRegressionTests",
               "Solar": "CityListTests SolarCalculatorTests",
-              "Display": "ApplierTests DDCTests DisplayCoordinatorTests DisplaySafetyRegressionTests",
+              "Display": "ApplierTests BacklightSessionTests DDCTests DisplayCoordinatorTests DisplaySafetyRegressionTests",
               "PWM": "PWMCallbackTests PWMRateLimitTests PWMSafeCoordinatorTests",
               "Rendering": "DisplayMathRegressionTests GammaMathTests RendererTests WarmthCurveTests",
               "Accessibility": "LayoutRenderTests",

@@ -90,7 +90,7 @@ final class DDCBackend: BrightnessBackend {
     /// the selection path isn't a gate on the transport.
     private func isEligible(_ display: DisplayInfo) -> Bool {
         guard isEnabled() else { return false }
-        return !display.isBuiltin // the internal panel is DisplayServices' job
+        return !display.isBuiltin && CGDisplayIsOnline(display.id) != 0
     }
 
     func get(_ display: DisplayInfo) -> Float? {
@@ -168,6 +168,11 @@ enum DDCLink {
 
     /// VCP feature code 0x10 = luminance/brightness (CLAUDE.md §3.4).
     static let brightnessVCP: UInt8 = 0x10
+    static let powerVCP: UInt8 = 0xD6
+
+    // Brightness and power share the wire. Hold this across a full Get
+    // exchange so a Set or another Get cannot overwrite its reply.
+    private static let transactionLock = NSLock()
 
     /// The DDC/CI I2C slave address, and the "source address" byte every
     /// request carries. Standard DDC/CI, not Apple-specific.
@@ -218,8 +223,7 @@ enum DDCLink {
     private static let readWaitMicroseconds: UInt32 = 50_000
     /// Deliberately 2, where MonitorControl uses 5. Every attempt blocks
     /// the main thread (see `DDCBackend`'s note on threading), so the
-    /// worst case is bounded at ~100 ms rather than ~250 ms until DDC
-    /// transactions move off the main actor.
+    /// deliberate wait is bounded at 100 ms per checksum seed.
     private static let readAttempts = 2
 
     // MARK: Symbol resolution
@@ -301,6 +305,63 @@ enum DDCLink {
         return createWithService?(kCFAllocatorDefault, proxy)?.takeRetainedValue()
     }
 
+    // The retained CF service is only used through the serialized DDC transport.
+    struct PowerEndpoint: @unchecked Sendable {
+        let registryID: UInt64
+        let service: ServiceRef
+    }
+
+    /// Power writes require a positive EDID match. A proxy with missing or
+    /// ambiguous ancestry is unusable even when it is the only external proxy.
+    static func powerEndpoint(matching identity: BacklightDisplayIdentity) -> PowerEndpoint? {
+        guard let createWithService, readI2C != nil, writeI2C != nil,
+              let matching = IOServiceMatching("DCPAVServiceProxy")
+        else { return nil }
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+        var matches: [PowerEndpoint] = []
+        while true {
+            let proxy = IOIteratorNext(iterator)
+            guard proxy != 0 else { break }
+            defer { IOObjectRelease(proxy) }
+            guard locationString(of: proxy) == "External",
+                  powerIdentity(for: proxy) == identity
+            else { continue }
+            var registryID: UInt64 = 0
+            guard IORegistryEntryGetRegistryEntryID(proxy, &registryID) == KERN_SUCCESS,
+                  let service = createWithService(kCFAllocatorDefault, proxy)?.takeRetainedValue()
+            else { return nil }
+            matches.append(PowerEndpoint(registryID: registryID, service: service))
+        }
+        return matches.count == 1 ? matches.first : nil
+    }
+
+    private static func powerIdentity(for proxy: io_service_t) -> BacklightDisplayIdentity? {
+        var entry = proxy
+        defer { if entry != proxy { IOObjectRelease(entry) } }
+        while true {
+            if let edid = IORegistryEntryCreateCFProperty(
+                entry, "IODisplayEDID" as CFString, kCFAllocatorDefault, 0
+            )?.takeRetainedValue() as? Data {
+                return BacklightDisplayIdentity(edid: edid)
+            }
+            // The framebuffer is the boundary of this endpoint's branch.
+            // Never walk into shared controller ancestors for a match.
+            if IOObjectConformsTo(entry, "IOMobileFramebuffer") != 0 {
+                guard let encoded = IORegistryEntryCreateCFProperty(
+                    entry, "EDID UUID" as CFString, kCFAllocatorDefault, 0
+                )?.takeRetainedValue() as? String, let uuid = UUID(uuidString: encoded)
+                else { return nil }
+                return BacklightDisplayIdentity(edidUUID: uuid)
+            }
+            var parent: io_registry_entry_t = 0
+            guard IORegistryEntryGetParentEntry(entry, kIOServicePlane, &parent) == KERN_SUCCESS else { return nil }
+            if entry != proxy { IOObjectRelease(entry) }
+            entry = parent
+        }
+    }
+
     private static func locationString(of service: io_service_t) -> String? {
         guard let value = IORegistryEntryCreateCFProperty(service, "Location" as CFString, kCFAllocatorDefault, 0)?
             .takeRetainedValue() as? String
@@ -324,8 +385,10 @@ enum DDCLink {
     }
 
     /// "Set VCP Feature": `[length, 0x03, code, valueHigh, valueLow, checksum]`.
-    static func writeVCP(service: ServiceRef, code: UInt8, value: UInt16) -> Bool {
-        guard let writeI2C else { return false }
+    static func writeVCP(service: ServiceRef, code: UInt8, value: UInt16, stillCurrent: () -> Bool = { true }) -> Bool {
+        transactionLock.lock()
+        defer { transactionLock.unlock() }
+        guard let writeI2C, stillCurrent() else { return false }
         var message: [UInt8] = [
             0x84, // 0x80 | 4 payload bytes
             0x03, // set VCP feature
@@ -347,6 +410,8 @@ enum DDCLink {
     /// any transport error, a mismatched reply, or a monitor that reports
     /// the feature unsupported — never a guessed value.
     static func readVCP(service: ServiceRef, code: UInt8) -> VCPReading? {
+        transactionLock.lock()
+        defer { transactionLock.unlock() }
         // Try the reference seed first, then the spec seed — see the
         // `getChecksumSeed*` comment. Each seed gets the full retry count,
         // because a dropped exchange (routine on this bus) and a rejected
@@ -400,6 +465,7 @@ enum DDCLink {
     /// monitor saying it doesn't support this feature.
     static func parseVCPReply(_ reply: [UInt8], expecting code: UInt8) -> VCPReading? {
         guard reply.count == 11 else { return nil }
+        if code == powerVCP, (reply[0] != 0x6E || reply[1] != 0x88) { return nil }
         // Validate the reply's own checksum before trusting any byte in
         // it. Omitting this was a real hole: a corrupted reply that
         // happened to satisfy the three structural checks below would
@@ -427,5 +493,3 @@ enum DDCLink {
         message.reduce(seed) { $0 ^ $1 }
     }
 }
-
-

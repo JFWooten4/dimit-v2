@@ -5,13 +5,14 @@ import CoreGraphics
 /// (`Dimit/Display/DisplayManager.swift`); this stays a plain, mockable
 /// struct so `Renderer` and `Applier` can be tested without touching
 /// hardware.
-struct DisplayInfo: Equatable, Identifiable {
+struct DisplayInfo: Equatable, Identifiable, Sendable {
     var id: CGDirectDisplayID
     var uuid: String
     var name: String
     var isBuiltin: Bool
     var isAppleDisplay: Bool
     var supportsDDC: Bool
+    var hardwareIdentity: BacklightDisplayIdentity?
 
     init(
         id: CGDirectDisplayID,
@@ -19,7 +20,8 @@ struct DisplayInfo: Equatable, Identifiable {
         name: String,
         isBuiltin: Bool = false,
         isAppleDisplay: Bool = false,
-        supportsDDC: Bool = false
+        supportsDDC: Bool = false,
+        hardwareIdentity: BacklightDisplayIdentity? = nil
     ) {
         self.id = id
         self.uuid = uuid
@@ -27,6 +29,7 @@ struct DisplayInfo: Equatable, Identifiable {
         self.isBuiltin = isBuiltin
         self.isAppleDisplay = isAppleDisplay
         self.supportsDDC = supportsDDC
+        self.hardwareIdentity = hardwareIdentity
     }
 }
 

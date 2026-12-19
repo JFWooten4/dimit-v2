@@ -60,6 +60,17 @@ final class DDCTests: XCTestCase {
         return bytes
     }
 
+    func test_powerReplyRequiresPowerCodeAndValidFrame() {
+        let power = DDCLink.powerVCP
+        XCTAssertEqual(DDCLink.parseVCPReply(reply(current: 2, maximum: 0, code: power), expecting: power)?.current, 2)
+        XCTAssertNil(DDCLink.parseVCPReply(reply(current: 2, maximum: 100), expecting: power))
+        XCTAssertNil(DDCLink.parseVCPReply(reply(current: 2, maximum: 0, code: power, result: 1), expecting: power))
+        var badHeader = reply(current: 2, maximum: 0, code: power)
+        badHeader[1] = 0x87
+        badHeader[10] = DDCLink.checksum(of: Array(badHeader.dropLast()), seed: DDCLink.replyChecksumSeed)
+        XCTAssertNil(DDCLink.parseVCPReply(badHeader, expecting: power))
+    }
+
     func test_parseReply_readsCurrentAndMaximum() {
         let parsed = DDCLink.parseVCPReply(reply(current: 50, maximum: 100), expecting: 0x10)
         XCTAssertEqual(parsed?.current, 50)
@@ -148,7 +159,7 @@ final class DDCTests: XCTestCase {
     // cleanly rather than erroring or hanging.
     func test_enabledWithNoExternalDisplayConnected_staysUnsupported() {
         let backend = DDCBackend(isEnabled: { true })
-        let external = DisplayInfo(id: 99, uuid: "not-connected", name: "Absent", isBuiltin: false)
+        let external = DisplayInfo(id: 0, uuid: "not-connected", name: "Absent", isBuiltin: false)
         XCTAssertFalse(backend.canControl(external))
         XCTAssertEqual(backend.set(external, 0.5), .unsupported)
     }

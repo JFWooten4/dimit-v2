@@ -48,6 +48,7 @@ struct PersistedState: Codable, Equatable {
     /// nobody's monitor starts receiving I2C traffic from an update.
     var ddcEnabled: Bool
     var keepMacAwakeWhileDisplaysSleep: Bool
+    var backlightOffAtZero: Bool
 
     static let defaults = PersistedState(
         isOn: false,
@@ -73,7 +74,8 @@ struct PersistedState: Codable, Equatable {
         updateChecksEnabled: Bool = false,
         scheduleConfig: ScheduleConfig = .defaults,
         ddcEnabled: Bool = false,
-        keepMacAwakeWhileDisplaysSleep: Bool = true
+        keepMacAwakeWhileDisplaysSleep: Bool = true,
+        backlightOffAtZero: Bool = false
     ) {
         self.isOn = isOn
         self.warmthK = warmthK
@@ -86,6 +88,7 @@ struct PersistedState: Codable, Equatable {
         self.scheduleConfig = scheduleConfig
         self.ddcEnabled = ddcEnabled
         self.keepMacAwakeWhileDisplaysSleep = keepMacAwakeWhileDisplaysSleep
+        self.backlightOffAtZero = backlightOffAtZero
     }
 
     init(from decoder: Decoder) throws {
@@ -103,6 +106,8 @@ struct PersistedState: Codable, Equatable {
         ddcEnabled = try container.decodeIfPresent(Bool.self, forKey: .ddcEnabled) ?? fallback.ddcEnabled
         keepMacAwakeWhileDisplaysSleep = try container.decodeIfPresent(Bool.self, forKey: .keepMacAwakeWhileDisplaysSleep)
             ?? fallback.keepMacAwakeWhileDisplaysSleep
+        backlightOffAtZero = try container.decodeIfPresent(Bool.self, forKey: .backlightOffAtZero)
+            ?? fallback.backlightOffAtZero
     }
 }
 

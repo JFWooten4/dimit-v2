@@ -42,6 +42,27 @@ license keys, activation, or telemetry.
   and launch restore the gamma tables; restoration on relaunch also handles a
   force-killed process.
 
+### Backlight off, mouse to wake
+
+Enable **Backlight off, mouse to wake** in **Settings → Displays** to use hardware
+control when you release the brightness slider at 0%. Confirm a display only if
+you have independently verified that its hardware control extinguishes the
+panel, keeps it connected to the desktop, and can turn it back on. Dimit requires
+confirmation for the current display configuration. A native display can qualify
+without a unique serial number while its current connection stays intact.
+Automatic restoration after reconnect requires a unique hardware identity.
+DDC/CI uses standby and requires an identifiable panel and a reachable DDC endpoint.
+
+Dimit returns focus to the previous app and keeps macOS awake during the session.
+Typing continues in that app. Move the mouse or trackpad pointer to restore the
+panels Dimit turned off. Displays without usable hardware control are reported
+and keep their current state. If a panel is unplugged during restore, Dimit can
+retry once that panel is positively identified again. While the mode is active,
+both idle sleep assertions stay active through pending restoration. Disabling
+the mode or quitting attempts a restore and releases both assertions. A monitor
+whose firmware drops DDC/CI in standby may need its physical power controls.
+A forced quit can leave the hardware state behind.
+
 The app makes no network requests unless you enable automatic update checks or
 choose **Check for Updates…**. Select your trusted local Git checkout once;
 Dimit V2 checks its tracked branch, offers to build a new revision, and restarts

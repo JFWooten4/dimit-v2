@@ -136,10 +136,12 @@ struct PopoverView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 22)
-            .help(Text("main.brightness.sleep_help"))
+            .help(appState.backlightOffAtZero ? Text("backlight.zero_help") : Text("main.brightness.sleep_help"))
 
-            Toggle("main.brightness.keep_mac_awake", isOn: $appState.keepMacAwakeWhileDisplaysSleep)
-                .toggleStyle(.checkbox)
+            if !appState.backlightOffAtZero {
+                Toggle("main.brightness.keep_mac_awake", isOn: $appState.keepMacAwakeWhileDisplaysSleep)
+                    .toggleStyle(.checkbox)
+            }
         }
     }
 
