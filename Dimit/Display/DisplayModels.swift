@@ -1,4 +1,43 @@
 import CoreGraphics
+import Foundation
+
+struct BacklightDisplayIdentity: Equatable, Sendable {
+    let vendor: UInt32
+    let product: UInt32
+    let serial: UInt32
+
+    init(vendor: UInt32, product: UInt32, serial: UInt32) {
+        self.vendor = vendor
+        self.product = product
+        self.serial = serial
+    }
+
+    init?(edid: Data) {
+        let bytes = Array(edid.prefix(128))
+        guard bytes.count == 128, bytes.prefix(8).elementsEqual([0, 255, 255, 255, 255, 255, 255, 0]),
+              bytes.reduce(UInt8(0), &+) == 0
+        else { return nil }
+        self.init(edidIdentityBytes: Array(bytes[8..<16]))
+    }
+
+    init?(edidUUID: UUID) {
+        // This framebuffer property encodes EDID manufacturer, product,
+        // and serial in the first eight bytes (EDID offsets 8 through 15).
+        var bytes = edidUUID.uuid
+        self.init(edidIdentityBytes: withUnsafeBytes(of: &bytes) { Array($0.prefix(8)) })
+    }
+
+    private init?(edidIdentityBytes bytes: [UInt8]) {
+        vendor = (UInt32(bytes[0]) << 8) | UInt32(bytes[1])
+        product = UInt32(bytes[2]) | (UInt32(bytes[3]) << 8)
+        serial = (0..<4).reduce(0) { $0 | (UInt32(bytes[4 + $1]) << ($1 * 8)) }
+        guard vendor > 0, product > 0, serial != 0, serial != UInt32.max else { return nil }
+    }
+
+    init(_ id: CGDirectDisplayID) {
+        self.init(vendor: CGDisplayVendorNumber(id), product: CGDisplayModelNumber(id), serial: CGDisplaySerialNumber(id))
+    }
+}
 
 /// Static facts about one connected display. Real enumeration
 /// (`CGGetActiveDisplayList` etc.) lives in `DisplayManager`
