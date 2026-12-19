@@ -24,19 +24,22 @@ final class SettingsWindowController {
     private let displayManager: DisplayManager
     private let pwmSafeCoordinator: PWMSafeCoordinator
     private let restoreColours: () -> Void
+    private let backlightSession: BacklightSession?
 
     init(
         appState: AppState,
         updateController: UpdateController,
         displayManager: DisplayManager,
         pwmSafeCoordinator: PWMSafeCoordinator,
-        restoreColours: @escaping () -> Void
+        restoreColours: @escaping () -> Void,
+        backlightSession: BacklightSession? = nil
     ) {
         self.appState = appState
         self.updateController = updateController
         self.displayManager = displayManager
         self.pwmSafeCoordinator = pwmSafeCoordinator
         self.restoreColours = restoreColours
+        self.backlightSession = backlightSession
     }
 
     func show() {
@@ -57,7 +60,8 @@ final class SettingsWindowController {
                 updateController: updateController,
                 displayManager: displayManager,
                 pwmSafeCoordinator: pwmSafeCoordinator,
-                restoreColours: restoreColours
+                restoreColours: restoreColours,
+                backlightSession: backlightSession
             )
         )
         let window = NSWindow(contentViewController: hosting)

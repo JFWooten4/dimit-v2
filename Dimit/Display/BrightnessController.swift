@@ -20,20 +20,34 @@ import IOKit
 /// describes, and a value set to 1.0 reads back as exactly 1.0.
 final class DisplayServicesBackend: BrightnessBackend {
     let name = "DisplayServices"
+    private let hardware = DisplayServicesHardware()
 
+    func canControl(_ display: DisplayInfo) -> Bool { hardware.canControl(display) }
+    func get(_ display: DisplayInfo) -> Float? { hardware.get(display) }
+    func set(_ display: DisplayInfo, _ value: Float) -> BrightnessResult { hardware.set(display, value) }
+}
+
+/// Stateless native transport shared by PWM-Safe and the backlight worker.
+struct DisplayServicesHardware: Sendable {
+    private typealias CanChangeFn = @convention(c) (CGDirectDisplayID) -> Bool
     private typealias GetFn = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
     private typealias SetFn = @convention(c) (CGDirectDisplayID, Float) -> Int32
 
+    private let canChangeFn: CanChangeFn?
     private let getFn: GetFn?
     private let setFn: SetFn?
 
     init() {
         guard let handle = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_NOW) else {
             Log.display.error("dlopen DisplayServices failed: \(String(cString: dlerror()), privacy: .public)")
+            canChangeFn = nil
             getFn = nil
             setFn = nil
             return
         }
+        // Private DisplayServices symbol. Its answer establishes brightness
+        // control availability, independent of vendor or display model.
+        canChangeFn = dlsym(handle, "DisplayServicesCanChangeBrightness").map { unsafeBitCast($0, to: CanChangeFn.self) }
         if let sym = dlsym(handle, "DisplayServicesGetBrightness") {
             getFn = unsafeBitCast(sym, to: GetFn.self)
         } else {
@@ -54,6 +68,10 @@ final class DisplayServicesBackend: BrightnessBackend {
         // (the framework is private) — that's the getFn/setFn nil case,
         // handled gracefully rather than crashing.
         getFn != nil && setFn != nil && display.isAppleDisplay
+    }
+
+    func supportsHardwareBrightness(_ id: CGDirectDisplayID) -> Bool {
+        getFn != nil && setFn != nil && canChangeFn?(id) == true
     }
 
     func get(_ display: DisplayInfo) -> Float? {

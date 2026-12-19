@@ -9,12 +9,25 @@ struct DisplaysSettingsTab: View {
     @ObservedObject var appState: AppState
     @ObservedObject var displayManager: DisplayManager
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
+    var backlightSession: BacklightSession? = nil
 
     var body: some View {
         Form {
             Section {
                 ForEach(displayManager.displays) { display in
                     DisplayRow(appState: appState, display: display, backendName: pwmSafeCoordinator.backendName(for: display))
+                }
+            }
+
+            if let backlightSession {
+                Section {
+                    Toggle("backlight.title", isOn: $appState.backlightOffAtZero)
+                    if appState.backlightOffAtZero {
+                        Text("backlight.qualification_help")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    BacklightDisplayOptions(session: backlightSession, displays: appState.backlightOffAtZero ? displayManager.displays : [])
                 }
             }
 
@@ -36,6 +49,54 @@ struct DisplaysSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private struct BacklightDisplayOptions: View {
+    @ObservedObject var session: BacklightSession
+    let displays: [DisplayInfo]
+    @State private var confirming: (DisplayInfo, BacklightHardware.Qualification)?
+
+    var body: some View {
+        ForEach(displays) { display in
+            HStack {
+                Text(display.name)
+                Spacer()
+                if session.isConfirmed(display) {
+                    Button("backlight.clear_confirmation") { session.setConfirmed(display, approval: nil) }
+                        .disabled(session.isBusy)
+                } else {
+                    let qualifications = session.availableQualifications(for: display)
+                    if qualifications.isEmpty {
+                        Text("backlight.unsupported_label")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Menu("backlight.confirm") {
+                            ForEach(qualifications, id: \.method) { approval in
+                                Button(approval.method == .native ? "backlight.native" : "backlight.ddc_standby") {
+                                    confirming = (display, approval)
+                                }
+                            }
+                        }
+                        .disabled(session.isBusy)
+                    }
+                }
+            }
+        }
+        .confirmationDialog("backlight.confirm_title", isPresented: Binding(
+            get: { confirming != nil },
+            set: { if !$0 { confirming = nil } }
+        ), presenting: confirming) { display, approval in
+            Button("backlight.confirm_button") { session.setConfirmed(display, approval: approval) }
+        } message: { _, approval in
+            Text(approval.method == .native ? "backlight.confirm_native_help" : "backlight.confirm_help")
+        }
+
+        if !session.pendingNames.isEmpty {
+            Text("backlight.pending_status")
+            Text(session.pendingNames.joined(separator: ", "))
+            Button("backlight.retry") { session.requestRestore() }
+        }
     }
 }
 

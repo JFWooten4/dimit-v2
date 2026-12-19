@@ -64,6 +64,7 @@ final class PWMSafeCoordinator: ObservableObject {
 
     private var rememberedBrightness: [String: Float] = [:] // uuid -> brightness before pinning
     private var currentDisplays: [DisplayInfo] = []
+    private var backlightSuspensions = Set<String>()
     private var pollTimer: Timer?
     private var hasShownRepinnedToastThisSession = false
 
@@ -92,6 +93,19 @@ final class PWMSafeCoordinator: ObservableObject {
         self.pinVerifyDelay = pinVerifyDelay
         self.pollInterval = pollInterval
         self.minWriteInterval = minWriteInterval
+    }
+
+    // Power owns these displays until its restore has been verified. Keep
+    // remembered PWM brightness, but invalidate callbacks from old pin attempts.
+    func setBacklightSuspensions(_ uuids: Set<String>) -> Bool {
+        let changed = backlightSuspensions.symmetricDifference(uuids)
+        guard !changed.isEmpty else { return false }
+        backlightSuspensions = uuids
+        for uuid in changed {
+            pinGeneration.removeValue(forKey: uuid)
+            states.removeValue(forKey: uuid)
+        }
+        return true
     }
 
     // MARK: - Hardware write policy (CLAUDE.md §3.4)
@@ -152,7 +166,7 @@ final class PWMSafeCoordinator: ObservableObject {
             states = states.filter { $0.value != .unsupported }
         }
 
-        for display in displays where states[display.uuid] == nil {
+        for display in displays where states[display.uuid] == nil && !backlightSuspensions.contains(display.uuid) {
             beginPinning(display)
         }
 
@@ -208,7 +222,8 @@ final class PWMSafeCoordinator: ObservableObject {
             // Nothing to undo on a panel we never actually drove — skip the
             // write entirely rather than spend a §3.4 budget writing a value
             // the hardware already holds.
-            guard let backend = pinningBackends[display.uuid] else { continue }
+            guard !backlightSuspensions.contains(display.uuid),
+                  let backend = pinningBackends[display.uuid] else { continue }
             guard let remembered = rememberedBrightness[display.uuid] else {
                 Log.display.error("PWM-Safe: \(display.uuid, privacy: .public) was pinned but has no remembered brightness to restore to; leaving it alone")
                 continue
@@ -245,6 +260,7 @@ final class PWMSafeCoordinator: ObservableObject {
     /// a retry passes its existing generation through so it stays part of
     /// the same chain.
     private func beginPinning(_ display: DisplayInfo, attemptsRemaining: Int = 3, generation: Int? = nil) {
+        guard !backlightSuspensions.contains(display.uuid) else { return }
         guard let backend = backend(for: display) else {
             states[display.uuid] = .unsupported
             return
@@ -387,7 +403,8 @@ final class PWMSafeCoordinator: ObservableObject {
     private func checkForDrift() {
         var stillAnyPinned = false
         for display in currentDisplays {
-            guard states[display.uuid] == .pinned, let backend = backend(for: display) else { continue }
+            guard !backlightSuspensions.contains(display.uuid),
+                  states[display.uuid] == .pinned, let backend = backend(for: display) else { continue }
             stillAnyPinned = true
             // `nil` means "couldn't read", which `BrightnessBackend`'s own
             // contract says must never be treated as 0 — `verifyPin`

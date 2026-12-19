@@ -155,12 +155,15 @@ final class AppStateTests: XCTestCase {
         state.apply(preset: .night)
         state.isOn = true
         state.keepMacAwakeWhileDisplaysSleep = false
+        state.backlightOffAtZero = true
 
         state.flush()
 
         let onDisk = Persistence(suiteName: suite).load()
         XCTAssertTrue(onDisk.isOn)
-        XCTAssertFalse(AppState(persistence: persistence).keepMacAwakeWhileDisplaysSleep)
+        let reopened = AppState(persistence: persistence)
+        XCTAssertFalse(reopened.keepMacAwakeWhileDisplaysSleep)
+        XCTAssertTrue(reopened.backlightOffAtZero)
         XCTAssertEqual(onDisk.warmthK, PresetID.night.warmthK)
         XCTAssertEqual(onDisk.brightness, PresetID.night.brightness)
         XCTAssertEqual(onDisk.activePreset, PresetID.night.rawValue)

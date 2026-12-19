@@ -10,6 +10,10 @@ final class MenuBarController: NSObject {
     private let statusItem: NSStatusItem
     private let popover: NSPopover
     private let displaySleepController = DisplaySleepController()
+    private let backlightSession: BacklightSession?
+    private let currentDisplays: () -> [DisplayInfo]
+    private var previousApp: NSRunningApplication?
+    private var pendingBacklightStart = false
     private let appState: AppState
     private let pwmSafeCoordinator: PWMSafeCoordinator
     private let restoreColours: () -> Void
@@ -29,7 +33,9 @@ final class MenuBarController: NSObject {
         restoreColours: @escaping () -> Void,
         openSettings: @escaping () -> Void,
         checkForUpdates: @escaping () -> Void,
-        canCheckForUpdates: @escaping () -> Bool
+        canCheckForUpdates: @escaping () -> Bool,
+        backlightSession: BacklightSession? = nil,
+        currentDisplays: @escaping () -> [DisplayInfo] = { [] }
     ) {
         self.appState = appState
         self.pwmSafeCoordinator = pwmSafeCoordinator
@@ -37,6 +43,8 @@ final class MenuBarController: NSObject {
         self.openSettings = openSettings
         self.checkForUpdates = checkForUpdates
         self.canCheckForUpdates = canCheckForUpdates
+        self.backlightSession = backlightSession
+        self.currentDisplays = currentDisplays
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.popover = NSPopover()
         super.init()
@@ -47,7 +55,7 @@ final class MenuBarController: NSObject {
                 appState: appState,
                 pwmSafeCoordinator: pwmSafeCoordinator,
                 sleepDisplays: { [weak self] keepMacAwake in
-                    self?.displaySleepController.sleepDisplays(keepMacAwake: keepMacAwake)
+                    self?.requestDisplayOff(keepMacAwake: keepMacAwake)
                 },
                 openSettings: { [weak self] in
                     // Close the transient popover first — otherwise the
@@ -65,6 +73,27 @@ final class MenuBarController: NSObject {
             button.action = #selector(statusItemClicked)
             button.target = self
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
+
+        if let backlightSession {
+            Publishers.CombineLatest3(backlightSession.$unsupportedNames, backlightSession.$pendingNames,
+                                      backlightSession.$couldNotArm)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] unsupported, pending, couldNotArm in
+                    guard let self else { return }
+                    if couldNotArm { self.showBacklightMessage("backlight.unavailable") }
+                    else if !pending.isEmpty {
+                        self.showBacklightMessage("backlight.pending", names: pending)
+                    } else if !unsupported.isEmpty {
+                        self.showBacklightMessage("backlight.unsupported", names: unsupported)
+                    }
+                }
+                .store(in: &cancellables)
+            appState.$backlightOffAtZero.dropFirst()
+                .sink { [weak backlightSession] enabled in
+                    if !enabled { backlightSession?.disableMode() }
+                }
+                .store(in: &cancellables)
         }
 
         appState.$isOn
@@ -87,6 +116,41 @@ final class MenuBarController: NSObject {
                 ToastPresenter.show(self.appState.localized("pwm.repinned"), near: self.statusItem.button)
             }
             .store(in: &cancellables)
+    }
+
+    private func requestDisplayOff(keepMacAwake: Bool) {
+        guard appState.backlightOffAtZero else {
+            displaySleepController.sleepDisplays(keepMacAwake: keepMacAwake)
+            return
+        }
+        guard !pendingBacklightStart, let backlightSession, !backlightSession.isBusy else { return }
+        guard let previousApp, !previousApp.isTerminated else {
+            showBacklightMessage("backlight.focus_unavailable")
+            return
+        }
+        popover.performClose(nil)
+        previousApp.activate()
+        pendingBacklightStart = true
+        waitForFocus(previousApp, attempts: 10)
+    }
+
+    private func waitForFocus(_ target: NSRunningApplication, attempts: Int) {
+        if NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier {
+            pendingBacklightStart = false
+            if appState.backlightOffAtZero { backlightSession?.start(displays: currentDisplays()) }
+        } else if attempts > 0 && !target.isTerminated {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+                self?.waitForFocus(target, attempts: attempts - 1)
+            }
+        } else {
+            pendingBacklightStart = false
+            showBacklightMessage("backlight.focus_unavailable")
+        }
+    }
+
+    private func showBacklightMessage(_ key: LocalizedStringResource, names: [String] = []) {
+        let message = names.isEmpty ? appState.localized(key) : appState.localized(key, names.joined(separator: ", "))
+        ToastPresenter.show(message, near: statusItem.button)
     }
 
     private func updateIcon() {
@@ -116,6 +180,10 @@ final class MenuBarController: NSObject {
             // every hosting environment; without this the popover can be
             // marked `isShown` internally while never actually gaining key
             // window status. Standard practice for status-item popovers.
+            if let frontmost = NSWorkspace.shared.frontmostApplication,
+               frontmost.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+                previousApp = frontmost
+            }
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
