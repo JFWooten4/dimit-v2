@@ -192,7 +192,11 @@ func target(at now: Date, phases: [SchedulePhase]) -> (warmthK: Double, brightne
 This fork remains free and open source under AGPL-3.0; the original MIT license and copyright **2026 Azizullo Temirov** are preserved in `LICENSE-base`. See `Licenses/NOTICE.md` for third-party attribution. Optional DMG and ZIP downloads are
 available through [GitHub Releases](https://github.com/JFWooten4/dimit/releases).
 The app checks the user-selected trusted Git checkout's tracked branch only on
-explicit request or hourly opt-in checks. Installation always requires consent.
+explicit request or hourly opt-in checks. In Settings → General, select
+**Check for Updates…** to run a one-off check without enabling automatic checks.
+If prompted for a checkout, choose your local [Dimit V2](https://github.com/JFWooten4/dimit-v2) clone.
+Use **Change Update Source…** to select a different checkout without starting a check.
+Installation always requires consent.
 The installed revision is embedded at build time. The updater refuses dirty or
 diverged branches, stages a separate worktree build, fast-forwards the clone,
 and replaces and relaunches the app after a smoke test. No feed or update

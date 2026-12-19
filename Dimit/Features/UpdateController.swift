@@ -4,17 +4,23 @@ import Foundation
 
 /// Checks a user-selected Git checkout, never a release feed.
 @MainActor
-final class UpdateController {
+final class UpdateController: ObservableObject {
     private let state: AppState
     private let defaults: UserDefaults
-    private var busy = false
+    @Published private var busy = false
+    private let chooseRepository: (() -> String?)?
     private var timer: Timer?
     private var cancellables = Set<AnyCancellable>()
     private let repositoryKey = "DimitSourceRepository"
 
-    init(appState: AppState, defaults: UserDefaults = .standard) {
+    init(
+        appState: AppState,
+        defaults: UserDefaults = .standard,
+        chooseRepository: (() -> String?)? = nil
+    ) {
         state = appState
         self.defaults = defaults
+        self.chooseRepository = chooseRepository
         appState.$updateChecksEnabled.sink { [weak self] enabled in
             self?.configureTimer(enabled)
         }.store(in: &cancellables)
@@ -33,21 +39,44 @@ final class UpdateController {
 
     func checkForUpdates() { check(manual: true) }
 
+    func changeUpdateSource() {
+        guard !busy else { return }
+        _ = selectUpdateSource()
+    }
+
     private func repository(manual: Bool) -> String? {
         if let path = defaults.string(forKey: repositoryKey),
            FileManager.default.fileExists(atPath: path + "/scripts/build.sh") {
             return path
         }
         guard manual else { return nil }
+        return selectUpdateSource()
+    }
+
+    private func selectUpdateSource() -> String? {
+        let path: String?
+        if let chooseRepository {
+            path = chooseRepository()
+        } else {
+            path = chooseRepositoryInteractively()
+        }
+        guard let path else { return nil }
+        guard FileManager.default.fileExists(atPath: path + "/scripts/build.sh") else {
+            alert(state.localized("settings.update_source_invalid"), state.localized("settings.update_source_help"))
+            return nil
+        }
+        defaults.set(path, forKey: repositoryKey)
+        return path
+    }
+
+    private func chooseRepositoryInteractively() -> String? {
         let panel = NSOpenPanel()
         panel.message = "Choose your trusted local Dimit V2 Git checkout. Updates build and run code from its tracked branch."
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         NSApp.activate(ignoringOtherApps: true)
-        guard panel.runModal() == .OK, let path = panel.url?.path else { return nil }
-        defaults.set(path, forKey: repositoryKey)
-        return path
+        return panel.runModal() == .OK ? panel.url?.path : nil
     }
 
     private func alert(_ title: String, _ detail: String) {
