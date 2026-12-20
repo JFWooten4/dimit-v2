@@ -1,16 +1,10 @@
 # Automated CI and manual hardware verification
 
-CI checks software behavior and build artifacts. A successful run is not a
-certification of display hardware support, physical light output, flicker
-elimination, or compatibility with every supported macOS version. Consult
-the [QA matrix](QA.md) for dated evidence and the
-[tester checklist](TESTING_CHECKLIST.md) for live test steps.
+CI checks software behavior and build artifacts. A successful run is not a certification of display hardware support, physical light output, flicker elimination, or compatibility with every supported macOS version. Consult the [QA matrix](QA.md) for dated evidence and the [tester checklist](TESTING_CHECKLIST.md) for live test steps.
 
 ## Automated coverage
 
-The workflow definitions are the source of truth for current runner
-availability, triggers, configurations, and checks. The following describes
-their scope, not a claim that every workflow has passed on a particular build.
+The workflow definitions are the source of truth for current runner availability, triggers, configurations, and checks. The following describes their scope, not a claim that every workflow has passed on a particular build.
 
 | Workflow | Evidence produced |
 |---|---|
@@ -25,42 +19,24 @@ their scope, not a claim that every workflow has passed on a particular build.
 | [Documentation](../.github/workflows/documentation.yml), [website](../.github/workflows/website.yml), [repository hygiene](../.github/workflows/repository-hygiene.yml), and [workflow security](../.github/workflows/workflow-security.yml) | Static content, structure, links, repository hygiene, and workflow policy checks. None exercises a physical display or proves a release was published. |
 | [License compliance](../.github/workflows/license-compliance.yml) | Verifies preserved license texts, third-party notices, and resolved Swift dependency license compatibility. Release packaging checks the bundled notices. These checks are not a legal compliance determination. |
 
-Inspect the Actions run for the exact commit, including failed, cancelled,
-skipped, and queued jobs. Use the XCTest result bundles and coverage reports
-to identify exercised code, not as evidence of hardware behavior. An
-unavailable runner or skipped hardware-related check is not a passing result.
+Inspect the Actions run for the exact commit, including failed, cancelled, skipped, and queued jobs. Use the XCTest result bundles and coverage reports to identify exercised code, not as evidence of hardware behavior. An unavailable runner or skipped hardware-related check is not a passing result.
 
 ## Consolidated report
 
-Open the [CI report workflow](https://github.com/JFWooten4/dimit/actions/workflows/ci-report.yml)
-and select a run, then open its job summary. It lists the latest observed
-run of every workflow for one commit and trigger event, including pending,
-failed, cancelled, skipped, and not observed results. Run links lead to
-individual jobs, logs, coverage, and downloadable artifacts. A JSON copy is
-available as the temporary report artifact.
+Open the [CI report workflow](https://github.com/JFWooten4/dimit/actions/workflows/ci-report.yml) and select a run, then open its job summary. It lists the latest observed run of every workflow for one commit and trigger event, including pending, failed, cancelled, skipped, and not observed results. Run links lead to individual jobs, logs, coverage, and downloadable artifacts. A JSON copy is available as the temporary report artifact.
 
-Reports run on main pushes and pull requests, and refresh when the XCTest
-workflow completes. To refresh after other workflows finish, manually run
-the report with the full subject commit SHA and the original trigger event.
-A missing run is not a pass; branch and event filters may explain its absence.
-The report's own badge indicates collection success, not aggregate check
-success. It never changes the result of an existing check or posts PR
-comments. For a fork PR, the completion-triggered report uses trusted
-default-branch code and does not download or execute PR artifacts.
+Reports run on main pushes and pull requests, and refresh when the XCTest workflow completes. To refresh after other workflows finish, manually run the report with the full subject commit SHA and the original trigger event. A missing run is not a pass; branch and event filters may explain its absence. The report's own badge indicates collection success, not aggregate check success. It never changes the result of an existing check or posts PR comments. For a fork PR, the completion-triggered report uses trusted default-branch code and does not download or execute PR artifacts.
 
 With GitHub CLI authenticated for read access, reproduce a snapshot locally:
 
     python3 scripts/ci-report.py --self-test
     python3 scripts/ci-report.py --commit "$(git rev-parse HEAD)" --event push
 
-Use `--event pull_request` for a PR head commit. The report queries Actions
-metadata, not application data. Do not share authentication credentials.
+Use `--event pull_request` for a PR head commit. The report queries Actions metadata, not application data. Do not share authentication credentials.
 
 ## Portable checks
 
-Run from a clean repository root with Python 3, Ruby with Psych and JSON,
-Node.js, Go, Bash, ShellCheck, and Git installed. Use a Python virtual
-environment for the documentation and workflow-security tools.
+Run from a clean repository root with Python 3, Ruby with Psych and JSON, Node.js, Go, Bash, ShellCheck, and Git installed. Use a Python virtual environment for the documentation and workflow-security tools.
 
     python3 -m pip install codespell==2.4.1 markdown-it-py==3.0.0 PyYAML==6.0.2
     python3 scripts/repository-hygiene.py --self-test
@@ -81,16 +57,14 @@ environment for the documentation and workflow-security tools.
     python3 scripts/check-licenses.py
     python3 scripts/test-license-compliance.py
 
-See the [documentation checks](DOCUMENTATION.md) and
-[dependency inventory](DEPENDENCY-INVENTORY.md) for their full commands.
+See the [documentation checks](DOCUMENTATION.md) and [dependency inventory](DEPENDENCY-INVENTORY.md) for their full commands.
 
 Install actionlint and run the same workflow syntax check as CI:
 
     go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
     "$(go env GOPATH)/bin/actionlint" -color -shellcheck= -pyflakes=
 
-For shell syntax and lint, use the tracked script list and the same two
-narrow exceptions as [Shell scripts](../.github/workflows/shell-scripts.yml):
+For shell syntax and lint, use the tracked script list and the same two narrow exceptions as [Shell scripts](../.github/workflows/shell-scripts.yml):
 
     while IFS= read -r -d '' script; do
       bash -n "$script" || exit 1
@@ -102,12 +76,7 @@ narrow exceptions as [Shell scripts](../.github/workflows/shell-scripts.yml):
 
 ## Native macOS checks
 
-Install Xcode 26 or newer, select the matching CI version where available,
-and run the following commands. The compilation matrix covers multiple
-Xcode versions and native arm64 and x86_64 runners; a single Mac does not
-reproduce every matrix entry. Use separate derived data directories for
-instrumented builds. Run the project generation check in a clean checkout
-before generating the project.
+Install Xcode 26 or newer, select the matching CI version where available, and run the following commands. The compilation matrix covers multiple Xcode versions and native arm64 and x86_64 runners; a single Mac does not reproduce every matrix entry. Use separate derived data directories for instrumented builds. Run the project generation check in a clean checkout before generating the project.
 
     bash scripts/check-project.sh
     mkdir -p build
@@ -118,10 +87,7 @@ before generating the project.
       -enableCodeCoverage YES -resultBundlePath build/local-tests.xcresult
     xcrun xccov view --report build/local-tests.xcresult
 
-Use a fresh result bundle
-path for each run. CI distributes XCTest classes across independent jobs
-and merges their result bundles for combined coverage. To reproduce one
-class, add `-only-testing:DimitTests/ClassName` to the test command.
+Use a fresh result bundle path for each run. CI distributes XCTest classes across independent jobs and merges their result bundles for combined coverage. To reproduce one class, add `-only-testing:DimitTests/ClassName` to the test command.
 
     xcodebuild build -project Dimit.xcodeproj -scheme Dimit \
       -configuration Debug -destination 'platform=macOS'
@@ -151,34 +117,18 @@ For static analysis and stricter concurrency diagnostics:
     xcodebuild analyze -project Dimit.xcodeproj -scheme Dimit \
       -configuration Debug -destination 'platform=macOS'
 
-For native smoke testing and packaging, quit running Dimit instances and
-use a disposable graphical login session. Do not sign, notarize, or publish
-anything as part of local validation:
+For native smoke testing and packaging, quit running Dimit instances and use a disposable graphical login session. Do not sign, notarize, or publish anything as part of local validation:
 
     DIMIT_SIGN_IDENTITY='' DIMIT_TEAM_ID='' bash scripts/build.sh
     DIMIT_SIGN_IDENTITY='' DIMIT_TEAM_ID='' bash scripts/build_dmg.sh
 
-The [smoke workflow](../.github/workflows/smoke.yml) also exercises launch,
-normal quit, and termination; its helper reports unavailable graphical
-sessions explicitly. The [packaging workflow](../.github/workflows/release-packaging.yml)
-verifies both architectures, signatures, archives, and the mounted disk
-image. See [hardware QA](QA.md) for physical display checks that automation
-cannot establish. Review the workflow definitions for exact toolchain
-versions, runner-specific settings, artifact names, and newly added checks.
+The [smoke workflow](../.github/workflows/smoke.yml) also exercises launch, normal quit, and termination; its helper reports unavailable graphical sessions explicitly. The [packaging workflow](../.github/workflows/release-packaging.yml) verifies both architectures, signatures, archives, and the mounted disk image. See [hardware QA](QA.md) for physical display checks that automation cannot establish. Review the workflow definitions for exact toolchain versions, runner-specific settings, artifact names, and newly added checks.
 
 ## Execution policy
 
-Automatic CI runs on pull requests targeting main and pushes to main. Open a
-draft pull request for checks before review; use manual dispatch for a
-standalone branch. This avoids duplicate feature-branch push and pull-request
-runs. Scheduled and repository dispatch events remain where already supported.
-Concurrency groups use the workflow file name, event, and ref, so unrelated
-workflows cannot cancel one another even when they share a display name.
+Automatic CI runs on pull requests targeting main and pushes to main. Open a draft pull request for checks before review; use manual dispatch for a standalone branch. This avoids duplicate feature-branch push and pull-request runs. Scheduled and repository dispatch events remain where already supported. Concurrency groups use the workflow file name, event, and ref, so unrelated workflows cannot cancel one another even when they share a display name.
 
-Compilation, instrumented tests, coverage shards, packaging, and lifecycle
-checks retain their distinct coverage. The workflow security job enforces
-the trigger and concurrency policy. Queued or cancelled native jobs are not
-passing results.
+Compilation, instrumented tests, coverage shards, packaging, and lifecycle checks retain their distinct coverage. The workflow security job enforces the trigger and concurrency policy. Queued or cancelled native jobs are not passing results.
 
 ## Hardware verification matrix
 
@@ -194,35 +144,15 @@ passing results.
 | UI and OS integration | Off-screen layout and contrast tests in English, Russian, and Uzbek, native accessibility names, state persistence, schedule logic, and update-controller tests. | Check the live menu bar and popover, keyboard navigation, VoiceOver in all three languages, global hotkeys, permissions, logout/login and reboot, and real scheduled transitions. Verify translations with fluent speakers. |
 | Performance and compatibility | Automated tests and build configurations exercise selected workloads and toolchains. | Measure idle CPU over five minutes, popover opening, and slider-to-screen latency on target systems. Exercise actual installations on the supported macOS releases and Intel and Apple Silicon hardware. |
 
-Gamma API success and read-back describe the stored lookup table, not the
-light emitted by the display. The operating system may accept the table while
-the panel ignores it. Screenshots and recordings capture the image before the
-gamma lookup table, so they cannot establish that the physical tint changed.
-Observe the panel directly; use an external camera or suitable measurement
-instrument if needed. Screen capture tests answer a separate question: whether
-other viewers receive the unmodified image.
+Gamma API success and read-back describe the stored lookup table, not the light emitted by the display. The operating system may accept the table while the panel ignores it. Screenshots and recordings capture the image before the gamma lookup table, so they cannot establish that the physical tint changed. Observe the panel directly; use an external camera or suitable measurement instrument if needed. Screen capture tests answer a separate question: whether other viewers receive the unmodified image.
 
-Similarly, a reported brightness value of 100% or a successful simulated pin
-does not prove the panel stops using PWM. If making a physical flicker claim,
-measure the panel's light output with an appropriate optical sensor and record
-the method and conditions. Without that evidence, report the brightness pin
-only, not verified absence of flicker.
+Similarly, a reported brightness value of 100% or a successful simulated pin does not prove the panel stops using PWM. If making a physical flicker claim, measure the panel's light output with an appropriate optical sensor and record the method and conditions. Without that evidence, report the brightness pin only, not verified absence of flicker.
 
 ## Recording manual results
 
-- Run the relevant steps in the [tester checklist](TESTING_CHECKLIST.md) and
-  the acceptance criteria in [CLAUDE.md](../CLAUDE.md). On a physical Mac,
-  run the gamma spike before trusting changes to the display path.
-- Record the date, commit or build, Mac model and architecture, macOS version,
-  display models and connection types, and relevant brightness or display
-  settings. Record expected and observed results and how each was measured.
-- Add the results to the [QA matrix](QA.md) as dated rows. Label observations
-  as pass, fail, partial, pending, or not applicable, and explain limitations.
-  Preserve older evidence; never promote a historical or simulated result
-  to a new physical-hardware pass.
-- If hardware is unavailable, leave the corresponding check pending. Do not
-  include serial numbers, private location information, or other sensitive
-  details in diagnostics.
+- Run the relevant steps in the [tester checklist](TESTING_CHECKLIST.md) and the acceptance criteria in [CLAUDE.md](../CLAUDE.md). On a physical Mac, run the gamma spike before trusting changes to the display path.
+- Record the date, commit or build, Mac model and architecture, macOS version, display models and connection types, and relevant brightness or display settings. Record expected and observed results and how each was measured.
+- Add the results to the [QA matrix](QA.md) as dated rows. Label observations as pass, fail, partial, pending, or not applicable, and explain limitations. Preserve older evidence; never promote a historical or simulated result to a new physical-hardware pass.
+- If hardware is unavailable, leave the corresponding check pending. Do not include serial numbers, private location information, or other sensitive details in diagnostics.
 
-The existing release acceptance criteria still apply. CI supplements manual
-QA; it does not replace it.
+The existing release acceptance criteria still apply. CI supplements manual QA; it does not replace it.

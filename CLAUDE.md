@@ -212,9 +212,7 @@ Bug reports use GitHub Issues. Do not add donation links or support-payment UI t
 | schedule.ramp_minutes_value *(added C5)* | %d min | TODO(i18n) | TODO(i18n) |
 | schedule.city.tashkent / .samarkand / .bukhara / .namangan / .andijan / .fergana / .nukus / .moscow / .almaty / .bishkek / .dushanbe / .istanbul / .london / .new_york *(added C5)* | Tashkent / Samarkand / Bukhara / Namangan / Andijan / Fergana / Nukus / Moscow / Almaty / Bishkek / Dushanbe / Istanbul / London / New York | Toshkent / Samarqand / Buxoro / Namangan / Andijon / Farg'ona / Nukus / Moskva / Almati / Bishkek / Dushanbe / Istanbul / London / Nyu-York | Ташкент / Самарканд / Бухара / Наманган / Андижан / Фергана / Нукус / Москва / Алматы / Бишкек / Душанбе / Стамбул / Лондон / Нью-Йорк — standard geographic exonyms, provided directly rather than marked TODO(i18n): factual/referential data (the way any atlas renders these names), not creative or marketing copy. |
 
-| settings.ddc_experimental *(added C5b)* | DDC/CI brightness control (Experimental) | TODO(i18n) | TODO(i18n) |
-| settings.ddc_help *(added C5b)* | Lets PWM‑Safe mode pin the backlight on third-party external monitors over DDC/CI. Off by default, and untested on real hardware — turn it on only if you're willing to report what happens. | TODO(i18n) | TODO(i18n) |
-| settings.ddc_single_display_only *(added C5b)* | Only used when exactly one external monitor is connected — with several, Dimit can't yet tell which is which and leaves them alone. | TODO(i18n) | TODO(i18n) |
+| settings.ddc_experimental *(added C5b)* | DDC/CI brightness control (Experimental) | TODO(i18n) | TODO(i18n) | | settings.ddc_help *(added C5b)* | Lets PWM‑Safe mode pin the backlight on third-party external monitors over DDC/CI. Off by default, and untested on real hardware — turn it on only if you're willing to report what happens. | TODO(i18n) | TODO(i18n) | | settings.ddc_single_display_only *(added C5b)* | Only used when exactly one external monitor is connected — with several, Dimit can't yet tell which is which and leaves them alone. | TODO(i18n) | TODO(i18n) |
 
 There are no activation or feature-gating strings (§4).
 
