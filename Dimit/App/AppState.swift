@@ -24,6 +24,7 @@ final class AppState: ObservableObject {
     @Published var warmthK: Double { didSet { clearPresetIfDrifted() } }
     @Published var brightness: Double { didSet { clearPresetIfDrifted() } }
     @Published var keepMacAwakeWhileDisplaysSleep: Bool
+    @Published var backlightOffAtZero: Bool
     @Published var pwmSafe: Bool
     @Published var activePreset: PresetID?
 
@@ -106,6 +107,7 @@ final class AppState: ObservableObject {
         self.warmthK = saved.warmthK
         self.brightness = startupBrightness
         self.keepMacAwakeWhileDisplaysSleep = saved.keepMacAwakeWhileDisplaysSleep
+        self.backlightOffAtZero = saved.backlightOffAtZero
         self.pwmSafe = saved.pwmSafe
         self.activePreset = startupBrightness == saved.brightness
             ? saved.activePreset.flatMap(PresetID.init(rawValue:))
@@ -252,7 +254,8 @@ final class AppState: ObservableObject {
                 updateChecksEnabled: updateChecksEnabled,
                 scheduleConfig: scheduleConfig,
                 ddcEnabled: ddcEnabled,
-                keepMacAwakeWhileDisplaysSleep: keepMacAwakeWhileDisplaysSleep
+                keepMacAwakeWhileDisplaysSleep: keepMacAwakeWhileDisplaysSleep,
+                backlightOffAtZero: backlightOffAtZero
             )
         )
     }

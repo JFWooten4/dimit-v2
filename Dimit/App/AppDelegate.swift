@@ -13,6 +13,7 @@ private struct DisplayPipeline {
     let overlayDimmer: OverlayDimmer
     let displayCoordinator: DisplayCoordinator
     let menuBarController: MenuBarController
+    let backlightSession: BacklightSession
     // C4. Not display-pipeline pieces strictly, but they share its
     // lifetime and reference its members, so they live and die with it.
     let hotkeyManager: HotkeyManager
@@ -37,6 +38,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pipeline: DisplayPipeline?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Hosted XCTest exercises display controllers with injected transports.
+        // Do not start the real pipeline against the logged-in user's displays.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+              NSClassFromString("XCTestCase") == nil else { return }
         SignalHandlers.install()
 
         // "On launch before anything else" (CLAUDE.md §3.3 and
@@ -86,6 +91,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ddcBackend,
         ])
         let overlayDimmer = OverlayDimmer()
+        let backlightHardware = BacklightHardware(topology: displayManager.backlightTopology)
+        let backlightSession = BacklightSession(
+            prepare: { display, approval in
+                guard let approval else { return .unsupported }
+                return backlightHardware.prepare(display, approved: approval)
+            },
+            qualify: { backlightHardware.qualification(for: $0, method: $1) },
+            suspendBrightness: { [weak appState, weak displayManager, weak pwmSafeCoordinator] uuids in
+                guard let appState, let displayManager, let pwmSafeCoordinator else { return }
+                guard pwmSafeCoordinator.setBacklightSuspensions(uuids) else { return }
+                pwmSafeCoordinator.sync(pwmSafeRequested: appState.isOn && appState.pwmSafe,
+                                        displays: displayManager.displays)
+            }
+        )
 
         let coordinator = DisplayCoordinator(
             appState: appState,
@@ -95,7 +114,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             overlayDimmer: overlayDimmer,
             // A cached IOAVService handle belongs to one physical
             // connection; unplugging and replugging must not reuse it.
-            displaysChanged: { [weak ddcBackend] in ddcBackend?.invalidateCache() }
+            displaysChanged: { [weak displayManager, weak ddcBackend, weak backlightSession] in
+                ddcBackend?.invalidateCache()
+                if let displayManager { backlightSession?.topologyChanged(displays: displayManager.displays) }
+            }
         )
         let restoreColours: () -> Void = { [weak coordinator] in
             coordinator?.restoreColours()
@@ -106,7 +128,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             updateController: updateController,
             displayManager: displayManager,
             pwmSafeCoordinator: pwmSafeCoordinator,
-            restoreColours: restoreColours
+            restoreColours: restoreColours,
+            backlightSession: backlightSession
         )
         let menuBarController = MenuBarController(
             appState: appState,
@@ -116,7 +139,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 settingsWindowController?.show()
             },
             checkForUpdates: { [weak updateController] in updateController?.checkForUpdates() },
-            canCheckForUpdates: { [weak updateController] in updateController?.canCheckForUpdates ?? false }
+            canCheckForUpdates: { [weak updateController] in updateController?.canCheckForUpdates ?? false },
+            backlightSession: backlightSession,
+            currentDisplays: { [weak displayManager] in displayManager?.displays ?? [] }
         )
         let onboardingWindowController = OnboardingWindowController(
             appState: appState,
@@ -129,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             overlayDimmer: overlayDimmer,
             displayCoordinator: coordinator,
             menuBarController: menuBarController,
+            backlightSession: backlightSession,
             hotkeyManager: HotkeyManager(appState: appState),
             settingsWindowController: settingsWindowController,
             onboardingWindowController: onboardingWindowController,
@@ -142,6 +168,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onboardingWindowController.showIfNeeded()
 
         Log.app.info("\(Config.productName, privacy: .public) launched, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?", privacy: .public)")
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let backlight = pipeline?.backlightSession, backlight.isBusy else { return .terminateNow }
+        backlight.prepareToQuit {
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {

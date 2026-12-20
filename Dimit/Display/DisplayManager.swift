@@ -21,6 +21,7 @@ protocol DisplayProviding {
 final class DisplayManager: ObservableObject, DisplayProviding {
     var displayUpdates: AnyPublisher<[DisplayInfo], Never> { $displays.eraseToAnyPublisher() }
     @Published private(set) var displays: [DisplayInfo] = []
+    nonisolated let backlightTopology = BacklightTopology()
 
     private var reconfigureWorkItem: DispatchWorkItem?
     private var wakeReapplyWorkItems: [DispatchWorkItem] = []
@@ -48,6 +49,7 @@ final class DisplayManager: ObservableObject, DisplayProviding {
 
         let err = CGDisplayRegisterReconfigurationCallback(dimitDisplayReconfigurationCallback, Unmanaged.passUnretained(self).toOpaque())
         if err != .success {
+            backlightTopology.disable()
             Log.display.error("CGDisplayRegisterReconfigurationCallback failed: \(err.rawValue, privacy: .public)")
         }
         observeWake()
@@ -169,7 +171,8 @@ final class DisplayManager: ObservableObject, DisplayProviding {
             // blocking enumeration on a 50ms I2C round trip. The truthful
             // answer already reaches diagnostics through the resolved
             // backend name — see DiagnosticsBundle.
-            supportsDDC: false
+            supportsDDC: false,
+            hardwareIdentity: BacklightDisplayIdentity(id)
         )
     }
 
@@ -207,6 +210,7 @@ private func dimitDisplayReconfigurationCallback(
 ) {
     guard let userInfo else { return }
     let manager = Unmanaged<DisplayManager>.fromOpaque(userInfo).takeUnretainedValue()
+    manager.backlightTopology.update(displayID: display, flags: flags)
     // The header docs only promise "the thread that is currently
     // processing events" — weaker than a documented main-thread guarantee.
     // Code review caught an earlier version using `MainActor.assumeIsolated`

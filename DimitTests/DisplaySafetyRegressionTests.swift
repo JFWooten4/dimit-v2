@@ -197,6 +197,21 @@ final class DisplaySafetyRegressionTests: XCTestCase {
         XCTAssertEqual(primary.writes["first"], [1, 0.25])
     }
 
+    func test_backlightOwnershipDefersPWMWritesUntilTheDisplayIsRestored() {
+        let backend = Backend("Fake", values: ["first": 0.25, "second": 0.5])
+        let coordinator = pwm([backend])
+        coordinator.sync(pwmSafeRequested: true, displays: [first, second])
+        XCTAssertTrue(coordinator.setBacklightSuspensions(["first"]))
+        coordinator.restoreAndDisable()
+        XCTAssertEqual(backend.writes["first"], [1])
+        XCTAssertEqual(backend.writes["second"], [1, 0.5])
+
+        XCTAssertTrue(coordinator.setBacklightSuspensions([]))
+        coordinator.sync(pwmSafeRequested: false, displays: [first, second])
+        XCTAssertEqual(backend.writes["first"], [1, 0.25])
+        XCTAssertEqual(backend.writes["second"], [1, 0.5])
+    }
+
     func test_failedRestoreRetainsOriginalValueForLaterRetry() {
         let backend = Backend("Fake", values: ["first": 0.375])
         let coordinator = pwm([backend])

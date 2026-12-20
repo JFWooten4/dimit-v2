@@ -47,9 +47,11 @@ struct ComputationalBenchmarks {
 
     static func rendering() -> Sample {
         let displays = (1...8).map { DisplayInfo(id: UInt32($0), uuid: "mock-\($0)", name: "Mock \($0)") }
-        let states = (0..<262).map { i in
-            RenderState(isOn: i % 11 != 0, warmthK: Double(i % 131 * 50),
-                        brightness: Double(i % 101) / 100, pwmSafe: i % 2 == 0)
+        let states: [RenderState] = (0..<262).map { i in
+            let warmthK = Double((i % 131) * 50)
+            let brightness = Double(i % 101) / 100
+            return RenderState(isOn: i % 11 != 0, warmthK: warmthK,
+                               brightness: brightness, pwmSafe: i % 2 == 0)
         }
         let iterations = 20000
         let off = Renderer.render(.init(isOn: false, warmthK: 0, brightness: 0.1, pwmSafe: true),

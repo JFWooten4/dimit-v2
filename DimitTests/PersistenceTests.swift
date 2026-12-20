@@ -24,6 +24,7 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(decoded.activePreset, "evening")
         XCTAssertFalse(decoded.ddcEnabled, "missing key should default, not throw")
         XCTAssertTrue(decoded.keepMacAwakeWhileDisplaysSleep)
+        XCTAssertFalse(decoded.backlightOffAtZero)
     }
 
     // Same guarantee, pinned again for the three fields C4 adds
