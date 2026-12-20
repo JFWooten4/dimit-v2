@@ -51,6 +51,53 @@ final class BacklightSessionTests: XCTestCase {
         XCTAssertTrue(BacklightSession.isWakeMotion(.leftMouseDragged, deltaX: 1, deltaY: 0, timestamp: 11, armedAt: 10))
     }
 
+    func test_zeroEndpointArmsOnlyOnceAfterReleaseAndRejectsSupersededRequests() throws {
+        var gesture = DisplayOffGesture()
+        XCTAssertEqual(DisplayOffGesture.settleNanoseconds, 1_000_000_000)
+        gesture.setEditing(true)
+        gesture.setAtZero(true)
+        XCTAssertNil(gesture.pendingRequest, "Dragging through zero must not start a timer")
+
+        gesture.setEditing(false)
+        let first = try XCTUnwrap(gesture.pendingRequest)
+        gesture.setAtZero(false)
+        XCTAssertFalse(gesture.consume(first), "Leaving zero cancels the delayed request")
+        gesture.setAtZero(true)
+        let second = try XCTUnwrap(gesture.pendingRequest)
+        XCTAssertNotEqual(first, second)
+        XCTAssertFalse(gesture.consume(first), "A stale timer cannot consume a new zero gesture")
+        gesture.setEditing(true)
+        XCTAssertFalse(gesture.consume(second), "Starting another drag resets the settling interval")
+        gesture.setEditing(false)
+        let final = try XCTUnwrap(gesture.pendingRequest)
+        XCTAssertTrue(gesture.consume(final))
+        XCTAssertFalse(gesture.consume(final), "One release cannot send a second off request")
+        XCTAssertFalse(gesture.isAtZero, "The slider can return to its readable wake value")
+        gesture.setAtZero(true)
+        let dismissed = try XCTUnwrap(gesture.pendingRequest)
+        gesture.cancel()
+        XCTAssertNil(gesture.pendingRequest, "Closing the popover clears the unsettled request")
+        XCTAssertFalse(gesture.consume(dismissed))
+    }
+
+    func test_pointerWakeIgnoresJitterAndAccumulatesFreshDeliberateTravel() {
+        var gate = BacklightPointerWakeGate(armedAt: 10)
+        XCTAssertFalse(gate.moved(.keyDown, deltaX: 20, deltaY: 20, timestamp: 10.01))
+        XCTAssertFalse(gate.moved(.leftMouseDown, deltaX: 20, deltaY: 20, timestamp: 10.01))
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: 20, deltaY: 20, timestamp: 9.99))
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: 1, deltaY: 0, timestamp: 10.02))
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: -1, deltaY: 0, timestamp: 10.03))
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: 4, deltaY: 0, timestamp: 10.10))
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: 7, deltaY: 0, timestamp: 10.09),
+                       "Out-of-order movement cannot contribute")
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: 4, deltaY: 0, timestamp: 10.40),
+                       "Old travel cannot accumulate across idle time")
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: 3, deltaY: 0, timestamp: 10.43))
+        XCTAssertTrue(gate.moved(.leftMouseDragged, deltaX: 1, deltaY: 0, timestamp: 10.45))
+        XCTAssertFalse(gate.moved(.mouseMoved, deltaX: 1, deltaY: 0, timestamp: 10.46),
+                       "A recovery retry requires new travel")
+    }
+
     func test_mixedDisplaysOnlyRestoreThePanelThatWasTurnedOff() async {
         let turnedOff = expectation(description: "supported panel goes off")
         let restored = expectation(description: "owned panel is restored")

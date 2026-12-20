@@ -119,6 +119,8 @@ final class MenuBarController: NSObject {
     }
 
     private func requestDisplayOff(keepMacAwake: Bool) {
+        // The delayed zero action should never fire from a dismissed popover.
+        guard popover.isShown else { return }
         guard appState.backlightOffAtZero else {
             displaySleepController.sleepDisplays(keepMacAwake: keepMacAwake)
             return

@@ -21,10 +21,10 @@ struct PopoverView: View {
     /// troubleshooting question, not a setting, so it has nothing to
     /// remember and never occupies the popover unless asked for.
     @State private var isGammaBugHelpExpanded = false
-    @State private var isEditingBrightness = false
-    @State private var isAtDisplaySleepEndpoint = false
+    @State private var displayOffGesture = DisplayOffGesture()
 
     var body: some View {
+        let offRequest = displayOffGesture.pendingRequest
         VStack(alignment: .leading, spacing: 16) {
             header
             onOffButton
@@ -38,6 +38,11 @@ struct PopoverView: View {
         }
         .padding(16)
         .frame(width: 320)
+        .onDisappear { displayOffGesture.cancel() }
+        .task(id: offRequest) {
+            guard let offRequest else { return }
+            await commitDisplaySleep(after: offRequest)
+        }
     }
 
     private var header: some View {
@@ -129,10 +134,7 @@ struct PopoverView: View {
             PopoverSlider(value: brightnessBinding, range: 0...Config.maxBrightness,
                           label: appState.localized("main.brightness"), valueDescription: formattedBrightness,
                           step: 0.01) { editing in
-                isEditingBrightness = editing
-                if !editing && isAtDisplaySleepEndpoint {
-                    commitDisplaySleep()
-                }
+                displayOffGesture.setEditing(editing)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 22)
@@ -147,20 +149,20 @@ struct PopoverView: View {
 
     private var brightnessBinding: Binding<Double> {
         Binding(
-            get: { isAtDisplaySleepEndpoint ? 0 : appState.brightness },
+            get: { displayOffGesture.isAtZero ? 0 : appState.brightness },
             set: { value in
-                isAtDisplaySleepEndpoint = value == 0
-                if value > 0 {
-                    appState.brightness = value
-                } else if !isEditingBrightness {
-                    commitDisplaySleep()
-                }
+                displayOffGesture.setAtZero(value == 0)
+                if value > 0 { appState.brightness = value }
             }
         )
     }
 
-    private func commitDisplaySleep() {
-        isAtDisplaySleepEndpoint = false
+    @MainActor
+    private func commitDisplaySleep(after request: UInt64) async {
+        do {
+            try await Task.sleep(nanoseconds: DisplayOffGesture.settleNanoseconds)
+        } catch { return }
+        guard !Task.isCancelled, displayOffGesture.consume(request) else { return }
         // Leave a readable brightness for wake, even if the drag passed through 1%.
         if appState.brightness < Config.minBrightness {
             appState.brightness = Config.minBrightness
@@ -231,6 +233,40 @@ struct PopoverView: View {
 
     private var formattedBrightness: String {
         ValueFormatting.brightness(brightnessBinding.wrappedValue)
+    }
+}
+
+/// The settled zero endpoint is a one-shot request, not a saved brightness.
+struct DisplayOffGesture {
+    static let settleNanoseconds: UInt64 = 1_000_000_000
+
+    private(set) var isAtZero = false
+    private var isEditing = false
+    private var revision: UInt64 = 0
+
+    var pendingRequest: UInt64? { isAtZero && !isEditing ? revision : nil }
+
+    mutating func setAtZero(_ value: Bool) {
+        guard isAtZero != value else { return }
+        isAtZero = value
+        revision &+= 1
+    }
+
+    mutating func setEditing(_ value: Bool) {
+        guard isEditing != value else { return }
+        isEditing = value
+        revision &+= 1
+    }
+
+    mutating func cancel() {
+        setAtZero(false)
+        setEditing(false)
+    }
+
+    mutating func consume(_ request: UInt64) -> Bool {
+        guard pendingRequest == request else { return false }
+        setAtZero(false)
+        return true
     }
 }
 
