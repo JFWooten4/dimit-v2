@@ -24,7 +24,7 @@ license keys, activation, or telemetry.
 
 - **Warmth from 6500K to “0K”.** The display's gamma tables produce the tint;
   “0K” is a name for pure red, not a physical temperature.
-- **Software brightness across connected displays.** Release the brightness slider at 0% to put the displays to sleep immediately. Use **Keep Mac awake at 0%** to prevent idle system sleep until the displays wake. Move the mouse or press a key to wake the displays.
+- **Software brightness across connected displays.** Release the brightness slider at 0% for a one-second pause before Dimit asks macOS to sleep the displays. Use **Keep Mac awake at 0%** to prevent idle system sleep until the displays wake. Move the mouse or press a key to wake the displays.
 - **PWM-Safe mode** pins a supported hardware backlight at 100% and uses software
   dimming. Whether that eliminates pulsing depends on the panel; Dimit V2 does not
   measure flicker. Third-party DDC/CI control is experimental and off by default.
@@ -54,8 +54,8 @@ Automatic restoration after reconnect requires a unique hardware identity.
 DDC/CI uses standby and requires an identifiable panel and a reachable DDC endpoint.
 
 Dimit returns focus to the previous app and keeps macOS awake during the session.
-Typing continues in that app. Move the mouse or trackpad pointer to restore the
-panels Dimit turned off. Displays without usable hardware control are reported
+Typing continues in that app. Move the mouse or trackpad pointer deliberately to
+restore the panels Dimit turned off; tiny movements do not wake them. Displays without usable hardware control are reported
 and keep their current state. If a panel is unplugged during restore, Dimit can
 retry once that panel is positively identified again. While the mode is active,
 both idle sleep assertions stay active through pending restoration. Disabling

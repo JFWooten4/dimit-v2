@@ -61,6 +61,45 @@ final class BacklightIdleAssertions {
     }
 }
 
+/// Use net travel in a short window. A deliberate slow move can arrive
+/// as several small deltas, but opposite jitter does not add up to a wake.
+struct BacklightPointerWakeGate {
+    static let threshold: CGFloat = 8
+    static let motionWindow: TimeInterval = 0.25
+
+    let armedAt: TimeInterval
+    private var windowStart: TimeInterval?
+    private var lastTimestamp: TimeInterval?
+    private var x: CGFloat = 0
+    private var y: CGFloat = 0
+
+    init(armedAt: TimeInterval) {
+        self.armedAt = armedAt
+    }
+
+    mutating func moved(_ type: NSEvent.EventType, deltaX: CGFloat, deltaY: CGFloat,
+                        timestamp: TimeInterval) -> Bool {
+        guard BacklightSession.isWakeMotion(type, deltaX: deltaX, deltaY: deltaY,
+                                           timestamp: timestamp, armedAt: armedAt),
+              lastTimestamp.map({ timestamp >= $0 }) ?? true else { return false }
+        if let start = windowStart, timestamp - start <= Self.motionWindow {
+            x += deltaX
+            y += deltaY
+        } else {
+            windowStart = timestamp
+            x = deltaX
+            y = deltaY
+        }
+        lastTimestamp = timestamp
+        guard hypot(x, y) >= Self.threshold else { return false }
+        // Pending restores need fresh motion, not the same travel counted twice.
+        windowStart = nil
+        x = 0
+        y = 0
+        return true
+    }
+}
+
 @MainActor
 final class BacklightSession: ObservableObject {
     private enum Phase { case idle, arming, off, restoring, pending }
@@ -288,7 +327,8 @@ final class BacklightSession: ObservableObject {
                                         timestamp: TimeInterval, armedAt: TimeInterval) -> Bool {
         switch type {
         case .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged:
-            return timestamp > armedAt && (deltaX != 0 || deltaY != 0)
+            return timestamp.isFinite && timestamp > armedAt && deltaX.isFinite && deltaY.isFinite
+                && (deltaX != 0 || deltaY != 0)
         default:
             return false
         }
@@ -297,10 +337,11 @@ final class BacklightSession: ObservableObject {
     nonisolated private static func monitorPointer(_ wake: @escaping () -> Void) -> (() -> Void)? {
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
         // Event timestamps and systemUptime both refer to time since boot.
-        let armedAt = ProcessInfo.processInfo.systemUptime
+        var movement = BacklightPointerWakeGate(armedAt: ProcessInfo.processInfo.systemUptime)
+        // AppKit dispatches both monitor handlers on the main thread.
         let moved: (NSEvent) -> Void = { event in
-            if isWakeMotion(event.type, deltaX: event.deltaX, deltaY: event.deltaY,
-                            timestamp: event.timestamp, armedAt: armedAt) { wake() }
+            if movement.moved(event.type, deltaX: event.deltaX, deltaY: event.deltaY,
+                              timestamp: event.timestamp) { wake() }
         }
         guard let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: moved) else { return nil }
         guard let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { event in
