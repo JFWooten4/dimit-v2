@@ -1,5 +1,7 @@
 # Documentation checks
 
+Write each prose paragraph on one source line. Let the editor wrap it visually, and keep intentional line breaks, code blocks, and tables as written.
+
 The documentation workflow runs independently of the macOS build on pull requests and pushes to main. It also runs weekly and on manual dispatch.
 
 - Markdown: lint tracked documentation for heading marker spacing, indentation, and the final newline. Other style rules are not enforced against historical engineering notes and templates.
