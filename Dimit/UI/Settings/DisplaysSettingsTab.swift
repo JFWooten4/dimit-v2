@@ -10,6 +10,7 @@ struct DisplaysSettingsTab: View {
     @ObservedObject var displayManager: DisplayManager
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
     var backlightSession: BacklightSession? = nil
+    var onConfirmationChanged: (Bool) -> Void = { _ in }
 
     var body: some View {
         Form {
@@ -27,7 +28,11 @@ struct DisplaysSettingsTab: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    BacklightDisplayOptions(session: backlightSession, displays: appState.backlightOffAtZero ? displayManager.displays : [])
+                    BacklightDisplayOptions(
+                        session: backlightSession,
+                        displays: appState.backlightOffAtZero ? displayManager.displays : [],
+                        onConfirmationChanged: onConfirmationChanged
+                    )
                 }
             }
 
@@ -55,6 +60,7 @@ struct DisplaysSettingsTab: View {
 private struct BacklightDisplayOptions: View {
     @ObservedObject var session: BacklightSession
     let displays: [DisplayInfo]
+    let onConfirmationChanged: (Bool) -> Void
     @State private var confirming: (DisplayInfo, BacklightHardware.Qualification)?
 
     var body: some View {
@@ -83,6 +89,8 @@ private struct BacklightDisplayOptions: View {
                 }
             }
         }
+        .onChange(of: confirming != nil, perform: onConfirmationChanged)
+        .onDisappear { onConfirmationChanged(false) }
         .confirmationDialog("backlight.confirm_title", isPresented: Binding(
             get: { confirming != nil },
             set: { if !$0 { confirming = nil } }

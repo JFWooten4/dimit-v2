@@ -43,7 +43,7 @@ jobs:
               "Display": "ApplierTests BacklightSessionTests DDCTests DisplayCoordinatorTests DisplaySafetyRegressionTests",
               "PWM": "PWMCallbackTests PWMRateLimitTests PWMSafeCoordinatorTests",
               "Rendering": "DisplayMathRegressionTests GammaMathTests RendererTests WarmthCurveTests",
-              "Accessibility": "LayoutRenderTests",
+              "Accessibility": "LayoutRenderTests SettingsIdleDeadlineTests",
               "Utilities": "DiagnosticsBundleTests UpdateControllerTests ValueFormattingTests",
           }
           assigned = collections.Counter(
