@@ -221,9 +221,11 @@ struct ScheduleSettingsTab: View {
     private var bellSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
-                bellPreview
-                    .frame(height: 54)
-                    .accessibilityHidden(true)
+                TimelineView(.periodic(from: .now, by: 60)) { tick in
+                    bellPreview(at: tick.date)
+                }
+                .frame(height: 54)
+                .accessibilityHidden(true)
             }
             if appState.scheduleConfig.timeBasis == .clock {
                 DatePicker(selection: timeOfDayAsDate($appState.scheduleConfig.fixedDayStart), displayedComponents: .hourAndMinute) {
@@ -295,25 +297,24 @@ struct ScheduleSettingsTab: View {
         }
     }
 
-    private var bellPreview: some View {
+    @MainActor
+    private func bellPreview(at now: Date) -> some View {
         let config = appState.scheduleConfig
         let calendar = Calendar.current
-        let times = ScheduleEngine.bellTimes(on: Date(), config: config, calendar: calendar)
-        let loginStart = Date()
-        let origin: Date? = config.timeBasis == .login ? loginStart : times?.wake
-        let end: Date? = config.timeBasis == .login
-            ? loginStart.addingTimeInterval(TimeInterval(max(1440, config.loginBedMinutes + 60)) * 60)
-            : times.flatMap { calendar.date(byAdding: .day, value: 1, to: $0.wake) }
-        let sessionPhases = ScheduleEngine.phases(
-            forSessionStartingAt: loginStart, mode: .bellCurve, config: config
+        let loginStart = config.timeBasis == .login ? LoginSessionClock.shared.start : nil
+        let interval = ScheduleEngine.bellPreviewInterval(
+            at: now, config: config, calendar: calendar, loginStart: loginStart
         )
+        let sessionPhases = loginStart.map {
+            ScheduleEngine.phases(forSessionStartingAt: $0, mode: .bellCurve, config: config)
+        }
         let samples: [(x: Double, target: ScheduleEngine.Resolution)] = (0...144).compactMap { index in
-            guard let origin, let end else { return nil }
+            guard let interval else { return nil }
             let x = Double(index) / 144
-            let date = origin.addingTimeInterval(end.timeIntervalSince(origin) * x)
-            let phases = config.timeBasis == .login
-                ? sessionPhases
-                : ScheduleEngine.phases(coveringDayOf: date, mode: .bellCurve, config: config, calendar: calendar)
+            let date = interval.start.addingTimeInterval(interval.duration * x)
+            let phases = sessionPhases ?? ScheduleEngine.phases(
+                coveringDayOf: date, mode: .bellCurve, config: config, calendar: calendar
+            )
             guard let target = ScheduleEngine.target(at: date, phases: phases, values: appState.values(for:)) else { return nil }
             return (x, target)
         }
@@ -330,6 +331,15 @@ struct ScheduleSettingsTab: View {
                 }
             }
             ZStack {
+                if let interval, !samples.isEmpty {
+                    Path { path in
+                        let progress = ScheduleEngine.bellPreviewPosition(at: now, in: interval)
+                        let x = 0.5 + progress * max(0, geometry.size.width - 1)
+                        path.move(to: CGPoint(x: x, y: 0))
+                        path.addLine(to: CGPoint(x: x, y: geometry.size.height))
+                    }
+                    .stroke(.primary.opacity(0.8), lineWidth: 1)
+                }
                 Path { path in
                     for (index, sample) in samples.enumerated() {
                         let point = CGPoint(x: sample.x * geometry.size.width,

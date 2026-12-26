@@ -314,6 +314,52 @@ final class ScheduleEngineTests: XCTestCase {
         return try XCTUnwrap(ScheduleEngine.target(at: now, phases: phases, values: values))
     }
 
+    func test_bellPreview_usesPreviousWakeBeforeTodaysWake() throws {
+        var config = ScheduleConfig.defaults
+        config.mode = .bellCurve
+        let now = date(2026, 9, 8, 1)
+        let interval = try XCTUnwrap(ScheduleEngine.bellPreviewInterval(
+            at: now, config: config, calendar: calendar, loginStart: nil
+        ))
+        XCTAssertEqual(interval.start, date(2026, 9, 7, 7))
+        XCTAssertEqual(interval.end, date(2026, 9, 8, 7))
+        XCTAssertEqual(ScheduleEngine.bellPreviewPosition(at: now, in: interval), 0.75, accuracy: 0.0001)
+        let wake = interval.end
+        let next = try XCTUnwrap(ScheduleEngine.bellPreviewInterval(
+            at: wake, config: config, calendar: calendar, loginStart: nil
+        ))
+        XCTAssertEqual(ScheduleEngine.bellPreviewPosition(at: wake, in: next), 0)
+    }
+
+    func test_bellPreview_usesActualElapsedClockTimeAcrossDaylightSaving() throws {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        var config = ScheduleConfig.defaults
+        config.mode = .bellCurve
+        let now = try XCTUnwrap(local.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 3)))
+        let interval = try XCTUnwrap(ScheduleEngine.bellPreviewInterval(
+            at: now, config: config, calendar: local, loginStart: nil
+        ))
+        XCTAssertEqual(interval.duration, 23 * 3600)
+        XCTAssertEqual(ScheduleEngine.bellPreviewPosition(at: now, in: interval), 19.0 / 23, accuracy: 0.0001)
+    }
+
+    func test_bellPreview_loginProgressDoesNotRestartOrWrap() throws {
+        var config = ScheduleConfig.defaults
+        config.mode = .bellCurve
+        config.timeBasis = .login
+        let start = date(2026, 9, 7, 23)
+        let now = start.addingTimeInterval(6 * 3600)
+        let interval = try XCTUnwrap(ScheduleEngine.bellPreviewInterval(
+            at: now, config: config, calendar: calendar, loginStart: start
+        ))
+        XCTAssertEqual(interval.start, start)
+        XCTAssertEqual(ScheduleEngine.bellPreviewPosition(at: now, in: interval), 0.25, accuracy: 0.0001)
+        XCTAssertEqual(ScheduleEngine.bellPreviewPosition(at: start.addingTimeInterval(30 * 3600), in: interval), 1)
+        config.loginBedMinutes = 0
+        XCTAssertNil(ScheduleEngine.bellPreviewInterval(at: now, config: config, calendar: calendar, loginStart: start))
+    }
+
     func test_bellCurve_startsDim_peaksAtChosenBrightness_andHoldsDimOvernight() throws {
         let config = bellConfig()
         for hour in [0, 5, 6, 22, 23] {
