@@ -12,6 +12,7 @@ struct SettingsView: View {
     @ObservedObject var pwmSafeCoordinator: PWMSafeCoordinator
     let restoreColours: () -> Void
     var backlightSession: BacklightSession? = nil
+    var onConfirmationChanged: (Bool) -> Void = { _ in }
 
     static let windowHeight: CGFloat = 520
     static let contentHeight: CGFloat = windowHeight - 40
@@ -28,7 +29,8 @@ struct SettingsView: View {
                 appState: appState,
                 displayManager: displayManager,
                 pwmSafeCoordinator: pwmSafeCoordinator,
-                backlightSession: backlightSession
+                backlightSession: backlightSession,
+                onConfirmationChanged: onConfirmationChanged
             )
             .tabItem { Text("settings.tab.displays") }
 

@@ -2,85 +2,39 @@
 
 # Dimit V2
 
-[![XCTest](https://github.com/JFWooten4/dimit/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/ci.yml)
-[![Compilation](https://github.com/JFWooten4/dimit/actions/workflows/compilation.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/compilation.yml)
-[![Resources](https://github.com/JFWooten4/dimit/actions/workflows/resources.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/resources.yml)
-[![Documentation](https://github.com/JFWooten4/dimit/actions/workflows/documentation.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/documentation.yml)
-[![Workflow security](https://github.com/JFWooten4/dimit/actions/workflows/workflow-security.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/workflow-security.yml)
-[![CI report](https://github.com/JFWooten4/dimit/actions/workflows/ci-report.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/ci-report.yml)
+[![XCTest](https://github.com/JFWooten4/dimit/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/ci.yml) [![Compilation](https://github.com/JFWooten4/dimit/actions/workflows/compilation.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/compilation.yml) [![Resources](https://github.com/JFWooten4/dimit/actions/workflows/resources.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/resources.yml) [![Documentation](https://github.com/JFWooten4/dimit/actions/workflows/documentation.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/documentation.yml) [![Workflow security](https://github.com/JFWooten4/dimit/actions/workflows/workflow-security.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/workflow-security.yml) [![CI report](https://github.com/JFWooten4/dimit/actions/workflows/ci-report.yml/badge.svg?branch=main&event=push)](https://github.com/JFWooten4/dimit/actions/workflows/ci-report.yml)
 
 See [CI and local checks](docs/CI.md) for all workflows, reports, and reproduction commands.
 
-**This fork is free and open source under AGPL-3.0.** Dimit V2 is a native macOS menu-bar
-app that warms your screen down to pure red, dims it in software, and offers a
-PWM-Safe mode that holds supported backlights at 100%. Two sliders, three
-presets, one ON/OFF button. English, Uzbek (Latin), and Russian.
+**This fork is free and open source under AGPL-3.0.** Dimit V2 is a native macOS menu-bar app that warms your screen down to pure red, dims it in software, and offers a PWM-Safe mode that holds supported backlights at 100%. Two sliders, three presets, one ON/OFF button. English, Uzbek (Latin), and Russian.
 
 Dimit V2 is a fork of Azizullo Temirov’s original [Dimit](https://github.com/azakapro/dimit).
 
-[Download from GitHub Releases](https://github.com/JFWooten4/dimit/releases),
-or [build it yourself](#how-to-build). Every feature is free: no accounts,
-license keys, activation, or telemetry.
+[Download from GitHub Releases](https://github.com/JFWooten4/dimit/releases), or [build it yourself](#how-to-build). Every feature is free: no accounts, license keys, activation, or telemetry.
 
-- **Warmth from 6500K to “0K”.** The display's gamma tables produce the tint;
-  “0K” is a name for pure red, not a physical temperature.
+- **Warmth from 6500K to “0K”.** The display's gamma tables produce the tint; “0K” is a name for pure red, not a physical temperature.
 - **Software brightness across connected displays.** Release the brightness slider at 0% for a one-second pause before Dimit asks macOS to sleep the displays. Use **Keep Mac awake at 0%** to prevent idle system sleep until the displays wake. Move the mouse or press a key to wake the displays.
-- **PWM-Safe mode** pins a supported hardware backlight at 100% and uses software
-  dimming. Whether that eliminates pulsing depends on the panel; Dimit V2 does not
-  measure flicker. Third-party DDC/CI control is experimental and off by default.
-- **Sunset/sunrise or fixed-time schedules**, calculated locally from a bundled
-  city list or an optional device location, plus presets and global shortcuts.
-- **Bell-curve schedule** with wake-up, peak and bedtime controls: ease from a
-  chosen low brightness to a daytime peak, then gradually dim again for the night.
-- **Login-based timing** for bell-curve and fixed schedules: start a single cycle
-  when Dimit V2 launches in your macOS login session, including through screen
-  savers and sleeps of two hours or less. Sleeping longer than two hours starts
-  a new cycle upon wake; logging out or restarting also starts a new session.
-  Enable **Launch at Login** to start the timer at login rather than first
-  opening Dimit V2 manually. The final phase holds until the next cycle.
-- **Restore Colors** is available from the menu. OFF, quit, signal handlers,
-  and launch restore the gamma tables; restoration on relaunch also handles a
-  force-killed process.
+- **PWM-Safe mode** pins a supported hardware backlight at 100% and uses software dimming. Whether that eliminates pulsing depends on the panel; Dimit V2 does not measure flicker. Third-party DDC/CI control is experimental and off by default.
+- **Sunset/sunrise or fixed-time schedules**, calculated locally from a bundled city list or an optional device location, plus presets and global shortcuts.
+- **Bell-curve schedule** with wake-up, peak and bedtime controls: ease from a chosen low brightness to a daytime peak, then gradually dim again for the night.
+- **Login-based timing** for bell-curve and fixed schedules: start a single cycle when Dimit V2 launches in your macOS login session, including through screen savers and sleeps of two hours or less. Sleeping longer than two hours starts a new cycle upon wake; logging out or restarting also starts a new session. Enable **Launch at Login** to start the timer at login rather than first opening Dimit V2 manually. The final phase holds until the next cycle.
+- **Restore Colors** is available from the menu. OFF, quit, signal handlers, and launch restore the gamma tables; restoration on relaunch also handles a force-killed process.
 
 ### Backlight off, mouse to wake
 
-Enable **Backlight off, mouse to wake** in **Settings → Displays** to use hardware
-control when you release the brightness slider at 0%. Confirm a display only if
-you have independently verified that its hardware control extinguishes the
-panel, keeps it connected to the desktop, and can turn it back on. Dimit requires
-confirmation for the current display configuration. A native display can qualify
-without a unique serial number while its current connection stays intact.
-Automatic restoration after reconnect requires a unique hardware identity.
-DDC/CI uses standby and requires an identifiable panel and a reachable DDC endpoint.
+Enable **Backlight off, mouse to wake** in **Settings → Displays** to use hardware control when you release the brightness slider at 0%. Confirm a display only if you have independently verified that its hardware control extinguishes the panel, keeps it connected to the desktop, and can turn it back on. Dimit requires confirmation for the current display configuration. A native display can qualify without a unique serial number while its current connection stays intact. Automatic restoration after reconnect requires a unique hardware identity. DDC/CI uses standby and requires an identifiable panel and a reachable DDC endpoint.
 
-Dimit returns focus to the previous app and keeps macOS awake during the session.
-Typing continues in that app. Move the mouse or trackpad pointer deliberately to
-restore the panels Dimit turned off; tiny movements do not wake them. Displays without usable hardware control are reported
-and keep their current state. If a panel is unplugged during restore, Dimit can
-retry once that panel is positively identified again. While the mode is active,
-both idle sleep assertions stay active through pending restoration. Disabling
-the mode or quitting attempts a restore and releases both assertions. A monitor
-whose firmware drops DDC/CI in standby may need its physical power controls.
-A forced quit can leave the hardware state behind.
+Dimit returns focus to the previous app and keeps macOS awake during the session. Typing continues in that app. Move the mouse or trackpad pointer deliberately to restore the panels Dimit turned off; tiny movements do not wake them. Displays without usable hardware control are reported and keep their current state. If a panel is unplugged during restore, Dimit can retry once that panel is positively identified again. While the mode is active, both idle sleep assertions stay active through pending restoration. Disabling the mode or quitting attempts a restore and releases both assertions. A monitor whose firmware drops DDC/CI in standby may need its physical power controls. A forced quit can leave the hardware state behind.
 
-The app makes no network requests unless you enable automatic update checks or
-choose **Check for Updates…**. Select your trusted local Git checkout once;
-Dimit V2 checks its tracked branch, offers to build a new revision, and restarts
-after installation. No editor needs to be open. Automatic checks are off by
-default; Xcode and XcodeGen are required for source updates. No Accessibility,
-Screen Recording, or administrator permission is required; Location is requested
-only when you press **Use my location**.
+The app makes no network requests unless you enable automatic update checks or choose **Check for Updates…**. Select your trusted local Git checkout once; Dimit V2 checks its tracked branch, offers to build a new revision, and restarts after installation. No editor needs to be open. Automatic checks are off by default; Xcode and XcodeGen are required for source updates. No Accessibility, Screen Recording, or administrator permission is required; Location is requested only when you press **Use my location**.
 
 ## How to install
 
-Requires **macOS 13 or later**, on Apple silicon or Intel; the release build is
-universal. This is the deployment target, not a claim that every version has
-been tested. See the systems and limitations below.
+Requires **macOS 13 or later**, on Apple silicon or Intel; the release build is universal. This is the deployment target, not a claim that every version has been tested. See the systems and limitations below.
 
 1. Download the DMG attached to a [GitHub Release](https://github.com/JFWooten4/dimit/releases).
 2. Open it and drag **Dimit.app** into **Applications**. The app is branded Dimit V2; the existing bundle filename is retained for source-update compatibility.
-3. The current v0.6 beta is ad-hoc signed and **not notarized**. After downloading
-   it from this repository, remove its quarantine flag in Terminal:
+3. The current v0.6 beta is ad-hoc signed and **not notarized**. After downloading it from this repository, remove its quarantine flag in Terminal:
 
    ```bash
    xattr -dr com.apple.quarantine /Applications/Dimit.app
@@ -88,14 +42,11 @@ been tested. See the systems and limitations below.
 
 4. Open Dimit V2 from Applications. Its icon appears in the menu bar, with no Dock icon.
 
-Follow the signing status in each release's notes; a future notarized release
-will not need the quarantine step. Quit an older running copy before installing
-an update. Full packaging instructions are in [docs/RELEASE.md](docs/RELEASE.md).
+Follow the signing status in each release's notes; a future notarized release will not need the quarantine step. Quit an older running copy before installing an update. Full packaging instructions are in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Tested systems
 
-These are the reports we have, including failures. See [hardware QA](docs/QA.md)
-for the checks, measurements, and remaining gaps.
+These are the reports we have, including failures. See [hardware QA](docs/QA.md) for the checks, measurements, and remaining gaps.
 
 | Mac / display | macOS | Observed result |
 |---|---|---|
@@ -108,33 +59,14 @@ macOS 13 and 14, Intel hardware, and other display combinations still need repor
 
 ## Known limitations
 
-- **macOS 26 color bug.** On some Macs, macOS 26 stores a gamma change and reports
-  success while the screen keeps its normal colors. Tracked Apple reports are
-  **FB18559786, FB19136488, and FB22273730**; the evidence and Apple's forum threads
-  are in [CLAUDE.md §3.3](CLAUDE.md#33-gamma-tables-gammacontrollerswift) and
-  [QA](docs/QA.md). Turning off automatic brightness in System Settings → Displays
-  helps on many of them. Every Mac we have been able to test on works, so this is
-  Apple's evidence rather than ours. Dimit V2 has no tint fallback: where the bug does
-  hit, dimming and PWM-Safe still work but colors do not change, and **pinning the
-  backlight without working gamma dimming makes the screen brighter**.
-- **Capture with other recorders.** Screenshots, QuickTime recordings and Zoom shares
-  show normal colors on the Macs tested; screenshots were also checked below 30%,
-  where dimming uses an overlay window, and the overlay does not appear in them.
-  `sharingType = .none` is what excludes it, and Apple describes that as legacy with
-  no guarantee against ScreenCaptureKit — OBS-class recorders, and recordings or
-  shares taken below 30%, are still untested.
-- **Experimental DDC.** Off by default, limited to one external monitor, and no
-  successful third-party backlight pin has been confirmed. A DDC transaction can
-  briefly block the UI; the Mi Monitor returned error frames in hardware testing.
-- **Coverage and polish.** Other hardware and macOS versions, full capture coverage,
-  keyboard focus, VoiceOver, and fluent Uzbek/Russian review still need testing.
-  Pending checks remain visible in [QA](docs/QA.md).
+- **macOS 26 color bug.** On some Macs, macOS 26 stores a gamma change and reports success while the screen keeps its normal colors. Tracked Apple reports are **FB18559786, FB19136488, and FB22273730**; the evidence and Apple's forum threads are in [CLAUDE.md §3.3](CLAUDE.md#33-gamma-tables-gammacontrollerswift) and [QA](docs/QA.md). Turning off automatic brightness in System Settings → Displays helps on many of them. Every Mac we have been able to test on works, so this is Apple's evidence rather than ours. Dimit V2 has no tint fallback: where the bug does hit, dimming and PWM-Safe still work but colors do not change, and **pinning the backlight without working gamma dimming makes the screen brighter**.
+- **Capture with other recorders.** Screenshots, QuickTime recordings and Zoom shares show normal colors on the Macs tested; screenshots were also checked below 30%, where dimming uses an overlay window, and the overlay does not appear in them. `sharingType = .none` is what excludes it, and Apple describes that as legacy with no guarantee against ScreenCaptureKit — OBS-class recorders, and recordings or shares taken below 30%, are still untested.
+- **Experimental DDC.** Off by default, limited to one external monitor, and no successful third-party backlight pin has been confirmed. A DDC transaction can briefly block the UI; the Mi Monitor returned error frames in hardware testing.
+- **Coverage and polish.** Other hardware and macOS versions, full capture coverage, keyboard focus, VoiceOver, and fluent Uzbek/Russian review still need testing. Pending checks remain visible in [QA](docs/QA.md).
 
 ## How to build
 
-Install Xcode 26 or newer and select it with `xcode-select`. The project uses a
-Swift 6 toolchain in **Swift 5 language mode**. Bootstrap installs XcodeGen via
-Homebrew if it is missing, then generates the project:
+Install Xcode 26 or newer and select it with `xcode-select`. The project uses a Swift 6 toolchain in **Swift 5 language mode**. Bootstrap installs XcodeGen via Homebrew if it is missing, then generates the project:
 
 ```bash
 git clone https://github.com/JFWooten4/dimit.git
@@ -144,27 +76,15 @@ xcodebuild test -project Dimit.xcodeproj -scheme Dimit -destination 'platform=ma
 scripts/build.sh
 ```
 
-Quit any running Dimit V2 before the last command: it builds a universal release
-app and verifies that the artifact launches and exits cleanly. The result is
-`build/release/Dimit.app`; `scripts/build_dmg.sh` packages an ad-hoc beta DMG.
-For local debugging, open `Dimit.xcodeproj` and run the Dimit scheme.
+Quit any running Dimit V2 before the last command: it builds a universal release app and verifies that the artifact launches and exits cleanly. The result is `build/release/Dimit.app`; `scripts/build_dmg.sh` packages an ad-hoc beta DMG. For local debugging, open `Dimit.xcodeproj` and run the Dimit scheme.
 
-`Dimit.xcodeproj` is generated and gitignored: edit `project.yml`, then re-run
-bootstrap. The KeyboardShortcuts Swift package is pinned for reproducible builds.
+`Dimit.xcodeproj` is generated and gitignored: edit `project.yml`, then re-run bootstrap. The KeyboardShortcuts Swift package is pinned for reproducible builds.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), [the engineering spec](CLAUDE.md), and
-[the architecture](docs/ARCHITECTURE.md) before changing display code. On a new
-macOS build, run `swift scripts/gamma_spike.swift` before trusting gamma results.
-[The plan](docs/PLAN.md) records cycles C0–C7 and PR requirements.
+Read [CONTRIBUTING.md](CONTRIBUTING.md), [the engineering spec](CLAUDE.md), and [the architecture](docs/ARCHITECTURE.md) before changing display code. On a new macOS build, run `swift scripts/gamma_spike.swift` before trusting gamma results. [The plan](docs/PLAN.md) records cycles C0–C7 and PR requirements.
 
 ## How to report a bug
 
-[Open a bug report](https://github.com/JFWooten4/dimit-v2/issues/new?template=bug_report.md)
-with the app version, Mac model, macOS version, display and connection, steps,
-and expected versus actual behavior. **Do not paste serial numbers** or precise
-personal coordinates. Review copied diagnostics and screenshots before sharing.
-For color issues, describe the physical screen; screenshots cannot prove a gamma tint.
-[The tester checklist](docs/TESTING_CHECKLIST.md) lists useful hardware checks.
+[Open a bug report](https://github.com/JFWooten4/dimit-v2/issues/new?template=bug_report.md) with the app version, Mac model, macOS version, display and connection, steps, and expected versus actual behavior. **Do not paste serial numbers** or precise personal coordinates. Review copied diagnostics and screenshots before sharing. For color issues, describe the physical screen; screenshots cannot prove a gamma tint. [The tester checklist](docs/TESTING_CHECKLIST.md) lists useful hardware checks.
 
 ## License
 
