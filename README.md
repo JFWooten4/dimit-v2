@@ -73,6 +73,22 @@ only when you press **Use my location**.
 
 ## How to install
 
+**Windows 10 or 11 (64-bit)** — Run the following from the repository root in Windows PowerShell. The installer uses the .NET Framework compiler included with Windows, installs for the current user, creates a Start menu shortcut and opens Dimit.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Windows\install.ps1
+```
+
+Close the window to keep Dimit in the tray. Choose **Restore Colors** to turn off the filter. Choose **Quit** from the tray menu or press Ctrl+Q to restore the display and exit before reinstalling.
+
+In **Settings**, edit the three presets and configure fixed-time, bell-curve or sunrise and sunset schedules. Solar timing uses a bundled city, coordinates or a location requested from Windows when you press **Use my location**. Fixed and bell-curve schedules can run once per login, starting when Dimit first launches. The main controls support English, Russian and Uzbek. Restart Dimit after changing the language.
+
+The default shortcuts use Ctrl+Alt with Z to toggle, P to cycle presets, Up and Down to adjust warmth, and Right and Left to adjust brightness. Change or disable each shortcut in **Settings**.
+
+Windows uses each display's gamma table where supported. If a driver rejects a ramp, Dimit uses a translucent overlay that approximates the requested color. Optional **PWM-Safe** uses DDC/CI to set a compatible monitor's hardware brightness to maximum while the filter is on. At 0% brightness, releasing the slider requests monitor standby after one second and resets brightness to 40% for wake. Windows uses system monitor standby. The macOS hardware backlight-off mode with mouse-only wake and source updater are unavailable on Windows.
+
+**macOS**
+
 Requires **macOS 13 or later**, on Apple silicon or Intel; the release build is
 universal. This is the deployment target, not a claim that every version has
 been tested. See the systems and limitations below.
