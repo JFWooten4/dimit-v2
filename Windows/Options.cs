@@ -156,12 +156,17 @@ namespace Dimit {
             page.Controls[page.Controls.Count-1].Height = 78;
 
             Page("Solar");
-            Label("City");
-            var cities = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            Place(cities,140,225);
-            row += 36;
+            Place(new Label { Text = "City", Font = Theme.Strong },12,353);
+            row += 30;
+            var cities = new ComboBox {
+                DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "City", MaxDropDownItems = 9
+            };
+            Place(cities,12,353);
+            row += 48;
             var latitude = Coordinate("Latitude",config.Latitude,90);
             var longitude = Coordinate("Longitude",config.Longitude,180);
+            var coordinates = new System.Collections.Generic.List<Tuple<decimal,decimal>>();
+            cities.Items.Add("Custom coordinates");
             using (var reader = new StreamReader(typeof(Options).Assembly.GetManifestResourceStream("Cities"))) {
                 foreach (Match city in Regex.Matches(reader.ReadToEnd(),
                     @"City\(id: ""(\w+)"".*?latitude: ([-.\d]+), longitude: ([-.\d]+)")) {
@@ -170,15 +175,23 @@ namespace Dimit {
                     cities.Items.Add(name);
                     decimal lat = decimal.Parse(city.Groups[2].Value,System.Globalization.CultureInfo.InvariantCulture);
                     decimal lon = decimal.Parse(city.Groups[3].Value,System.Globalization.CultureInfo.InvariantCulture);
-                    if (lat == latitude.Value && lon == longitude.Value) cities.SelectedItem = name;
-                    cities.SelectedIndexChanged += (s,e) => {
-                        if (name == (string)cities.SelectedItem) {
-                            latitude.Value = lat;
-                            longitude.Value = lon;
-                        }
-                    };
+                    coordinates.Add(Tuple.Create(lat,lon));
                 }
             }
+            EventHandler matchCity = (s,e) => {
+                var point = Tuple.Create(latitude.Value,longitude.Value);
+                cities.SelectedIndex = coordinates.IndexOf(point) + 1;
+            };
+            matchCity(this,EventArgs.Empty);
+            latitude.ValueChanged += matchCity;
+            longitude.ValueChanged += matchCity;
+            cities.SelectionChangeCommitted += (s,e) => {
+                if (cities.SelectedIndex <= 0) return;
+                var point = coordinates[cities.SelectedIndex-1];
+                latitude.Value = point.Item1;
+                longitude.Value = point.Item2;
+            };
+            row += 10;
             var location = new Button { Text = text.Get("schedule.use_location","Use my location") };
             Place(location,12,353);
             location.Click += async (s,e) => {
@@ -192,7 +205,6 @@ namespace Dimit {
                         MessageBox.Show(this,text.Get("schedule.location_failed","Location unavailable. Choose a city or enter coordinates."));
                         return;
                     }
-                    cities.SelectedIndex = -1;
                     latitude.Value = Math.Round((decimal)point.Latitude,4);
                     longitude.Value = Math.Round((decimal)point.Longitude,4);
                 }
