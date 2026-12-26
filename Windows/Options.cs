@@ -8,20 +8,31 @@ using System.Windows.Forms;
 
 namespace Dimit {
     sealed class Options : Form {
-        readonly TabControl tabs = new TabControl { Dock = DockStyle.Top, Height = 360 };
+        readonly ListBox tabs = new ListBox {
+            DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 48, BorderStyle = BorderStyle.None, IntegralHeight = false,
+            BackColor = Theme.Surface, ForeColor = Theme.Muted
+        };
+        readonly System.Collections.Generic.List<System.Windows.Forms.Panel> pages = new System.Collections.Generic.List<System.Windows.Forms.Panel>();
         readonly Schedule config;
         readonly TextCatalog catalog;
-        TabPage page;
+        System.Windows.Forms.Panel page;
         int row;
 
         void Page(string title) {
-            page = new TabPage(title);
-            tabs.TabPages.Add(page);
-            row = 12;
+            page = new System.Windows.Forms.Panel() { BackColor = Theme.Night, ForeColor = Theme.Ink };
+            page.SetBounds(168,0,404,355);
+            page.Visible = false;
+            pages.Add(page);
+            Controls.Add(page);
+            tabs.Items.Add(title);
+            row = 18;
         }
 
         void Place(Control control, int x, int width) {
-            control.SetBounds(x,row,width,28);
+            Theme.Style(control);
+            if (control is DateTimePicker) Theme.DarkControl(control);
+            if (control is Label && width > 300) control.ForeColor = Theme.Muted;
+            control.SetBounds(x+8,row,width,28);
             page.Controls.Add(control);
         }
 
@@ -77,29 +88,53 @@ namespace Dimit {
             Text = text.Get("settings.title","Dimit settings");
             Font = new Font("Segoe UI", 10);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(400,412);
+            ClientSize = new Size(572,418);
+            BackColor = Theme.Night;
+            ForeColor = Theme.Ink;
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
+            Theme.DarkTitle(this);
+            tabs.SetBounds(0,0,168,418);
+            tabs.SelectedIndexChanged += (s,e) => {
+                for (int i = 0; i < pages.Count; i++) pages[i].Visible = i == tabs.SelectedIndex;
+                tabs.Invalidate();
+            };
+            tabs.DrawItem += (s,e) => {
+                bool active = (e.State & DrawItemState.Selected) != 0;
+                using (var brush = new SolidBrush(active ? Theme.Border : Theme.Surface))
+                    e.Graphics.FillRectangle(brush,e.Bounds);
+                if (active) using (var bar = new SolidBrush(Theme.Peach))
+                    e.Graphics.FillRectangle(bar,0,e.Bounds.Y,3,e.Bounds.Height);
+                var bounds = e.Bounds;
+                bounds.X += 14;
+                bounds.Width -= 18;
+                TextRenderer.DrawText(e.Graphics,(string)tabs.Items[e.Index],Theme.Strong,bounds,
+                    active ? Theme.Peach : Theme.Muted,TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            };
             Controls.Add(tabs);
-            var save = new Button { Text = "Save", Bounds = new Rectangle(188,370,95,32) };
-            var cancel = new Button { Text = "Cancel", Bounds = new Rectangle(290,370,95,32), DialogResult = DialogResult.Cancel };
+            var save = new Button { Text = "Save", Bounds = new Rectangle(341,367,100,35) };
+            var cancel = new Button { Text = "Cancel", Bounds = new Rectangle(449,367,100,35), DialogResult = DialogResult.Cancel };
+            Theme.Style(save);
+            Theme.Style(cancel);
+            Theme.Accent(save,true);
             Controls.AddRange(new Control[]{save,cancel});
             AcceptButton = save;
             CancelButton = cancel;
 
             Page(text.Get("settings.presets_title","Presets"));
-            Label("Preset");
+            Place(new Label { Text = "Preset" },12,122);
             Place(new Label { Text = "Warmth (K)" },142,110);
             Place(new Label { Text = "Brightness (%)" },267,115);
-            row += 32;
+            row += 42;
             var values = new NumericUpDown[3,2];
             for (int i = 0; i < 3; i++) {
-                Label(names[i]);
+                Place(new Label { Text = names[i] },12,122);
                 values[i,0] = Number(config.Presets[i,0],6500,142,100);
                 values[i,1] = Number(config.Presets[i,1],100,267,100);
                 values[i,1].Minimum = 1;
-                row += 36;
+                row += 46;
             }
             Page(text.Get("schedule.title","Schedule"));
             var day = Time("Day / wake",config.Day);
@@ -193,6 +228,7 @@ namespace Dimit {
             }
             Place(new Label { Text = "Hold Ctrl + Alt with the selected key. None disables a shortcut." },12,355);
             page.Controls[page.Controls.Count-1].Height = 60;
+            tabs.SelectedIndex = 0;
             save.Click += (s,e) => {
                 var chosen = new System.Collections.Generic.HashSet<Keys>();
                 foreach (var input in inputs) {

@@ -24,10 +24,13 @@ namespace Dimit {
         }
         [DllImport("user32")] static extern bool GetLastInputInfo(ref InputInfo info);
         InputInfo lastInput = new InputInfo { Size = 8 };
-        readonly TrackBar warmth = new TrackBar { Maximum = 6500, SmallChange = 50, LargeChange = 250 };
-        readonly TrackBar brightness = new TrackBar { Maximum = 100, SmallChange = 5, LargeChange = 10 };
+        readonly TrackBar warmth = new Slider(true) { Maximum = 6500, SmallChange = 50, LargeChange = 250 };
+        readonly TrackBar brightness = new Slider(false) { Maximum = 100, SmallChange = 5, LargeChange = 10 };
         readonly Label temperature = new Label(), level = new Label(), status = new Label();
         readonly Button toggle = new Button();
+        readonly Button[] presets = new Button[3];
+        readonly Label warmthValue = new Label(), brightnessValue = new Label();
+        readonly Image sky = Image.FromStream(typeof(Panel).Assembly.GetManifestResourceStream("Twilight"));
         readonly ComboBox schedule = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         readonly CheckBox startup = new CheckBox { Text = "Launch at login" };
         readonly string[] names = {"Day", "Evening", "Night"};
@@ -46,8 +49,32 @@ namespace Dimit {
         }
 
         void Place(Control control, int x, int y, int width, int height) {
+            Theme.Style(control);
             control.SetBounds(x, y, width, height);
             Controls.Add(control);
+        }
+
+        protected override void OnPaint(PaintEventArgs e) {
+            base.OnPaint(e);
+            float scale = ClientSize.Width/420f;
+            var g = e.Graphics;
+            g.DrawImage(sky,0,0,ClientSize.Width,168*scale);
+            using (var font = new Font("Segoe UI Semibold",18))
+            using (var line = new Pen(Theme.Border)) {
+                g.DrawString("Dimit",font,Brushes.White,22*scale,16*scale);
+                g.DrawLine(line,24*scale,387*scale,396*scale,387*scale);
+                g.DrawLine(line,24*scale,504*scale,396*scale,504*scale);
+            }
+        }
+
+        void SliderRow(Label label, Label value, TrackBar slider, int y) {
+            Place(label,24,y,200,26);
+            label.Font = Theme.Strong;
+            Place(value,224,y,172,26);
+            value.Font = Theme.Strong;
+            value.ForeColor = Theme.Peach;
+            value.TextAlign = ContentAlignment.TopRight;
+            Place(slider,22,y+28,376,32);
         }
 
         public Panel(EventWaitHandle showRequest) {
@@ -61,30 +88,37 @@ namespace Dimit {
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             Font = new Font("Segoe UI", 10);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(360, 390);
+            ClientSize = new Size(420, 562);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.FromArgb(250, 248, 245);
-            Place(toggle, 18, 14, 324, 40);
-            Place(temperature, 20, 68, 320, 24);
-            Place(warmth, 12, 94, 336, 40);
-            Place(level, 20, 137, 320, 24);
-            Place(brightness, 12, 163, 336, 40);
-            warmth.TickStyle = brightness.TickStyle = TickStyle.None;
+            BackColor = Theme.Night;
+            DoubleBuffered = true;
+            Theme.DarkTitle(this);
+            Place(toggle,291,18,105,34);
+            SliderRow(temperature,warmthValue,warmth,175);
+            SliderRow(level,brightnessValue,brightness,253);
+            warmth.AccessibleName = text.Get("main.warmth","Warmth");
+            brightness.AccessibleName = text.Get("main.brightness","Brightness");
+            temperature.Text = warmth.AccessibleName;
+            level.Text = brightness.AccessibleName;
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open Dimit", null, (s,e) => Open());
             menu.Items.Add("Toggle", null, (s,e) => Toggle());
             for (int i = 0; i < names.Length; i++) {
                 int index = i;
-                var preset = new Button { Text = names[i] };
-                Place(preset, 18 + i * 110, 205, 104, 34);
+                var preset = presets[i] = new Button { Text = names[i] };
+                Place(preset, 24 + i * 126, 327, 120, 40);
                 preset.Click += (s,e) => SelectPreset(index);
                 menu.Items.Add(names[i], null, (s,e) => SelectPreset(index));
             }
             menu.Items.Add(text.Get("menu.restore_colours","Restore Colors"), null, (s,e) => RestoreColors());
             menu.Items.Add(text.Get("menu.settings","Settings"), null, (s,e) => ShowOptions());
             menu.Items.Add(text.Get("menu.quit","Quit"), null, (s,e) => Quit());
+            menu.BackColor = Theme.Surface;
+            menu.ForeColor = Theme.Ink;
+            menu.ShowImageMargin = false;
+            menu.RenderMode = ToolStripRenderMode.System;
             tray.Icon = Icon;
             tray.ContextMenuStrip = menu;
             tray.MouseClick += (s,e) => { if (e.Button == MouseButtons.Left) Open(); };
@@ -92,16 +126,18 @@ namespace Dimit {
                 text.Get("schedule.manual","Manual"), text.Get("schedule.fixed","Fixed times"),
                 text.Get("schedule.bell","Bell curve"), text.Get("schedule.sun","Sunset / sunrise")
             });
-            Place(schedule, 18, 250, 154, 30);
-            Place(startup, 184, 250, 160, 30);
+            Place(schedule, 24, 405, 180, 30);
+            Place(startup, 216, 403, 185, 32);
+            startup.Font = Theme.Small;
             var options = new Button { Text = text.Get("menu.settings","Settings") };
             var restore = new Button { Text = text.Get("menu.restore_colours","Restore Colors") };
-            Place(options,18,286,154,34);
-            Place(restore,184,286,158,34);
+            Place(options,24,451,180,36);
+            Place(restore,216,451,180,36);
             options.Click += (s,e) => ShowOptions();
             restore.Click += (s,e) => RestoreColors();
-            Place(status, 20, 330, 322, 56);
-            status.ForeColor = Color.DimGray;
+            Place(status, 24, 515, 372, 44);
+            status.Font = Theme.Small;
+            status.ForeColor = Theme.Muted;
             warmth.Value = Read("Warmth", 4000, 6500);
             brightness.Value = Read("Brightness", 100, 100);
             enabled = Read("Enabled", 0, 1) == 1;
@@ -243,9 +279,13 @@ namespace Dimit {
             settings.SetValue("Warmth", k);
             settings.SetValue("Brightness", b);
             settings.SetValue("Schedule", schedule.SelectedIndex);
-            temperature.Text = text.Get("main.warmth","Warmth") + "    " + k + " K" + (k == 0 ? "   Pure red" : "");
-            level.Text = text.Get("main.brightness","Brightness") + "    " + b + "%";
+            warmthValue.Text = k + " K" + (k == 0 ? "   Pure red" : "");
+            brightnessValue.Text = b + "%";
             toggle.Text = enabled ? text.Get("main.off","Turn off") : text.Get("main.on","Turn on");
+            Theme.Accent(toggle,enabled);
+
+            for (int i = 0; i < presets.Length; i++)
+                Theme.Accent(presets[i],enabled && config.Presets[i,0] == k && config.Presets[i,1] == b);
             tray.Text = enabled ? "Dimit • " + k + " K • " + b + "%" : "Dimit • Off";
             bool gamma = true, hardware = true;
             foreach (var display in displays) {
@@ -326,6 +366,7 @@ namespace Dimit {
                 if (shortcuts[i]) UnregisterHotKey(Handle,i+1);
             SetThreadExecutionState(0x80000000);
             foreach (var display in displays) display.Dispose();
+            sky.Dispose();
             tray.Dispose();
             settings.Dispose();
             base.OnFormClosing(e);
