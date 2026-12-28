@@ -256,6 +256,37 @@ enum ScheduleEngine {
         return (wake, peak, bed)
     }
 
+    /// Use one time window for both curve sampling and the current-time marker.
+    /// Clock mode starts at the most recent local wake time. Login mode is
+    /// one-shot, so its marker clamps at the end rather than wrapping.
+    static func bellPreviewInterval(
+        at now: Date, config: ScheduleConfig, calendar: Calendar, loginStart: Date?
+    ) -> DateInterval? {
+        if config.timeBasis == .login {
+            guard let loginStart,
+                  !phases(forSessionStartingAt: loginStart, mode: .bellCurve, config: config).isEmpty
+            else { return nil }
+            let minutes = max(1440, config.loginBedMinutes + 60)
+            return DateInterval(start: loginStart, duration: TimeInterval(minutes) * 60)
+        }
+
+        let today = calendar.startOfDay(for: now)
+        let todayWake = clockTime(config.fixedDayStart, on: today, calendar: calendar)
+        let daysBack = now < todayWake ? -1 : 0
+        guard let cycleDay = calendar.date(byAdding: .day, value: daysBack, to: today),
+              let wake = bellTimes(on: cycleDay, config: config, calendar: calendar)?.wake,
+              let nextDay = calendar.date(byAdding: .day, value: 1, to: cycleDay)
+        else { return nil }
+        let nextWake = clockTime(config.fixedDayStart, on: nextDay, calendar: calendar)
+        guard nextWake > wake else { return nil }
+        return DateInterval(start: wake, end: nextWake)
+    }
+
+    static func bellPreviewPosition(at now: Date, in interval: DateInterval) -> Double {
+        guard interval.duration > 0 else { return 0 }
+        return (now.timeIntervalSince(interval.start) / interval.duration).clamped(to: 0...1)
+    }
+
     /// Enforces `day.start < evening.start < night.start`, nudging a
     /// later phase forward by one second past the one before it wherever
     /// the caller's configured times (or, for `.sunsetToSunrise`, a
