@@ -6,8 +6,7 @@ labels: bug
 assignees: ''
 ---
 
-Please do **not** paste serial numbers. Review diagnostics and screenshots for
-personal information before attaching them; Mac model names are enough.
+Please do **not** paste serial numbers. Review diagnostics and screenshots for personal information before attaching them; Mac model names are enough.
 
 **App version** (and build number, if available):
 
@@ -15,22 +14,14 @@ personal information before attaching them; Mac model names are enough.
 
 **macOS version** (include the build number and whether it is a beta):
 
-**Display and connection** (built-in or external; monitor model; HDMI,
-DisplayPort, USB-C, and any dock or adapter):
+**Display and connection** (built-in or external; monitor model; HDMI, DisplayPort, USB-C, and any dock or adapter):
 
-**Steps to reproduce**
-1.
-2.
-3.
+**Steps to reproduce** 1. 2. 3.
 
 **Expected behavior**
 
 **Actual behavior**
 
-**Relevant settings** (warmth, brightness, PWM-Safe, experimental DDC,
-automatic brightness, True Tone):
+**Relevant settings** (warmth, brightness, PWM-Safe, experimental DDC, automatic brightness, True Tone):
 
-**Optional evidence**
-For color changes, describe what you see on the physical screen: screenshots
-do not show gamma tint. State whether OFF, Quit, or Restore Colors restores
-the display.
+**Optional evidence** For color changes, describe what you see on the physical screen: screenshots do not show gamma tint. State whether OFF, Quit, or Restore Colors restores the display.
